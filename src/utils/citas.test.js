@@ -25,10 +25,10 @@ describe('validarHorarioCita', () => {
 });
 
 describe('validarAccionCita', () => {
-    it('06 - impide que un paciente cancele una cita de otro RUT', () => {
+    it('06 - impide que un paciente cancele la cita de otra cuenta', () => {
         const cita = { ...solicitud, id: 'cita-1', estado: 'Pendiente' };
-        const otroPaciente = { rut: '11111111-1', rol: 'paciente' };
-        const mensaje = validarAccionCita(cita, otroPaciente, 'cancelar');
+        const otroPaciente = { id: 2, rol: 'paciente' };
+        const mensaje = validarAccionCita({ ...cita, idPaciente: 1 }, otroPaciente, 'cancelar');
         expect(mensaje).toBe('Solo puedes gestionar tus propias citas.');
     });
 });

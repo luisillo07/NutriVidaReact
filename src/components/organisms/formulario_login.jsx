@@ -4,18 +4,21 @@ import FormularioCampo from "../molecules/formulario_campo.jsx";
 import Boton from "../atoms/boton.jsx";
 import Enlace from "../atoms/enlace.jsx";
 import {validarCorreo, validarObligatorio} from "../../utils/validaciones.js";
-import usuarios from "../../data/usuarios.js";
+import { mensajeApi } from "../../api/nutrivida.js";
 
-function FormularioLogin({onIngresar}) {
+function FormularioLogin({ onIngresar, onRegistrar }) {
 
     const [mensaje, setMensaje] = useState("");
     const [errores, setErrores] = useState({})
     const [correo, setCorreo] = useState("");
     const [contrasenia, setContrasenia] = useState("");
 
-    function envio(evento) {
+    const [enviando, setEnviando] = useState(false);
+
+    async function envio(evento) {
         evento.preventDefault();
-        setMensaje("")
+        if (enviando) return;
+        setMensaje("");
 
         const nuevosErrores = {
             correo: validarCorreo(correo),
@@ -31,25 +34,17 @@ function FormularioLogin({onIngresar}) {
             return;
         }
 
-        const usuarioEncontrado = usuarios.find((usuario) => 
-            usuario.correo.toLowerCase() === correo.trim().toLowerCase() &&
-            usuario.contrasenia === contrasenia);
-
-        if (!usuarioEncontrado) {
-            setMensaje("El correo o contraseña son incorrectos");
-            return;
+        setEnviando(true);
+        try {
+            await onIngresar({ correo: correo.trim().toLowerCase(), contrasena: contrasenia });
+        } catch (error) {
+            setMensaje(error.response?.status === 401
+                ? "El correo o contraseña son incorrectos"
+                : mensajeApi(error, "No se pudo iniciar sesión. Intenta nuevamente."));
+        } finally {
+            setContrasenia("");
+            setEnviando(false);
         }
-
-        const datos = {
-            id: usuarioEncontrado.id,
-            nombre: usuarioEncontrado.nombre,
-            rut: usuarioEncontrado.rut,
-            correo: usuarioEncontrado.correo,
-            rol: usuarioEncontrado.rol};
-
-        onIngresar(datos);
-
-        console.log("Sesión iniciada: ", datos);
 
     }
 
@@ -75,7 +70,8 @@ function FormularioLogin({onIngresar}) {
 
             <Boton
                 type="submit"
-                texto="Iniciar sesión"
+                texto={enviando ? "Ingresando…" : "Iniciar sesión"}
+                disabled={enviando}
             />
 
             {mensaje && <p role="status">{mensaje}</p>}
@@ -83,7 +79,8 @@ function FormularioLogin({onIngresar}) {
             <p className="mt-3 mb-0 text-center">
                 ¿No tienes una cuenta?{" "}
                 <Enlace
-                    href="#"
+                    href="/registro"
+                    onClick={onRegistrar}
                     texto="Regístrate"
                 />
             </p>

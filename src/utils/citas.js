@@ -112,7 +112,7 @@ export function validarAccionCita(cita, usuario, accion, ahora = new Date()) {
         return "Inicia sesión con una cuenta autorizada.";
     }
     if (!cita) return "La cita ya no existe.";
-    if (usuario.rol === "paciente" && normalizarRut(usuario.rut) !== normalizarRut(cita.rut)) {
+    if (usuario.rol === "paciente" && (usuario.id == null || usuario.id !== cita.idPaciente)) {
         return "Solo puedes gestionar tus propias citas.";
     }
 

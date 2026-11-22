@@ -1,3 +1,4 @@
+import { startTransition } from "react";
 import { Navbar, Nav, NavDropdown, Container } from "react-bootstrap";
 
 function NavbarNutriVida({ onNavegar, usuarioActual, onCerrarSesion }) {
@@ -9,8 +10,10 @@ function NavbarNutriVida({ onNavegar, usuarioActual, onCerrarSesion }) {
     }
 
     function salir() {
-        onCerrarSesion();
-        onNavegar("/");
+        startTransition(() => {
+            onNavegar("/");
+            onCerrarSesion();
+        });
     }
 
     const rutaCitas = usuarioActual?.rol === "secretaria" ? "/gestion-citas" : "/mis-citas";
@@ -54,6 +57,11 @@ function NavbarNutriVida({ onNavegar, usuarioActual, onCerrarSesion }) {
                                 <NavDropdown.Item href={rutaCitas} onClick={(evento) => ir(evento, rutaCitas)}>
                                     {usuarioActual.rol === "secretaria" ? "Gestión de citas" : "Mis citas"}
                                 </NavDropdown.Item>
+                                {usuarioActual.rolBackend === "ADMIN" && (
+                                    <NavDropdown.Item href="/usuarios" onClick={(evento) => ir(evento, "/usuarios")}>
+                                        Gestión de usuarios
+                                    </NavDropdown.Item>
+                                )}
                                 <NavDropdown.Divider />
                                 <NavDropdown.Item as="button" type="button" onClick={salir}>
                                     Cerrar sesión

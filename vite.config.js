@@ -3,6 +3,13 @@ import { defineConfig } from 'vitest/config'
 
 // https://vite.dev/config/
 export default defineConfig({
+  server: {
+    proxy: {
+      '/api': 'http://172.31.43.186:8081',
+      '/swagger-ui': 'http://172.31.43.186:8081',
+      '/v3/api-docs': 'http://172.31.43.186:8081',
+    },
+  },
   plugins: [react()],
   test: {
     environment: 'jsdom', // Simula el DOM para dibujar e interactuar con React.

@@ -1,26 +1,22 @@
-import { useNavigate } from "react-router-dom";
-import { Container, Row, Col } from "react-bootstrap";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Alert, Container, Row, Col } from "react-bootstrap";
 import FormularioLogin from "../components/organisms/formulario_login.jsx";
 import Enlace from "../components/atoms/enlace.jsx";
 
-function Login({onIngresar}) {
+function Login({ usuarioActual, onIngresar }) {
     const navigate = useNavigate();
 
-    function ingresar(usuario) {
-        onIngresar(usuario);
+    const location = useLocation();
+    const destino = (usuario) => location.state?.desde ||
+        (usuario.rolBackend === "ADMIN" ? "/usuarios" : "/mis-citas");
 
-        if (usuario.rol === "paciente") {
-            navigate("/mis-citas");
-        } else if (usuario.rol === "secretaria") {
-            navigate("/gestion-citas");
-        }
-    }
-
-    function volverAlInicio(evento) {
+    function ir(evento, ruta) {
         if (evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
         evento.preventDefault();
-        navigate("/");
+        navigate(ruta);
     }
+
+    if (usuarioActual) return <Navigate to={destino(usuarioActual)} replace />;
 
     return (
         <Container
@@ -38,9 +34,10 @@ function Login({onIngresar}) {
                             Iniciar sesión
                         </h1>
 
-                        <FormularioLogin onIngresar={ingresar}/>
+                        {location.state?.registrado && <Alert variant="success" role="status">Cuenta creada. Ya puedes iniciar sesión.</Alert>}
+                        <FormularioLogin onIngresar={onIngresar} onRegistrar={(evento) => ir(evento, "/registro")} />
                         <p className="mt-3 mb-0 text-center">
-                            <Enlace href="/" texto="Volver al inicio" onClick={volverAlInicio} />
+                            <Enlace href="/" texto="Volver al inicio" onClick={(evento) => ir(evento, "/")} />
                         </p>
                     </div>
                 </Col>

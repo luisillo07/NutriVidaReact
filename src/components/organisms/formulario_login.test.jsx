@@ -4,33 +4,30 @@ import userEvent from '@testing-library/user-event';
 import FormularioLogin from './formulario_login.jsx';
 
 describe('FormularioLogin', () => {
-    it('07 - rechaza una contraseña incorrecta', async () => {
+    async function enviar(onIngresar, correo, contrasena) {
         const persona = userEvent.setup();
-        const onIngresar = vi.fn(); // Registra si el formulario intenta iniciar sesión.
         render(<FormularioLogin onIngresar={onIngresar} />);
-
-        await persona.type(screen.getByLabelText('Correo electrónico'), 'carlospinto@gmail.com');
-        await persona.type(screen.getByLabelText('Contraseña'), 'incorrecta');
+        await persona.type(screen.getByLabelText('Correo electrónico'), correo);
+        await persona.type(screen.getByLabelText('Contraseña'), contrasena);
         await persona.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
+    }
 
-        expect(screen.getByRole('status')).toHaveTextContent('El correo o contraseña son incorrectos');
-        expect(onIngresar).not.toHaveBeenCalled();
+    it('07 - muestra el rechazo del servidor y vacía la contraseña', async () => {
+        const onIngresar = vi.fn().mockRejectedValue({ response: { status: 401 } });
+        await enviar(onIngresar, 'carlospinto@example.com', 'incorrecta');
+
+        expect(await screen.findByRole('status')).toHaveTextContent('El correo o contraseña son incorrectos');
+        expect(screen.getByLabelText('Contraseña')).toHaveValue('');
     });
 
-    it('08 - entrega los datos del paciente con credenciales válidas', async () => {
-        const persona = userEvent.setup();
-        const onIngresar = vi.fn();
-        vi.spyOn(console, 'log').mockImplementation(() => {});
-        render(<FormularioLogin onIngresar={onIngresar} />);
-
-        await persona.type(screen.getByLabelText('Correo electrónico'), 'carlospinto@gmail.com');
-        await persona.type(screen.getByLabelText('Contraseña'), 'carlos1234');
-        await persona.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
+    it('08 - envía las credenciales con el contrato del backend', async () => {
+        const onIngresar = vi.fn().mockResolvedValue(undefined);
+        const contrasena = globalThis.crypto.randomUUID();
+        await enviar(onIngresar, 'CarlosPinto@example.com', contrasena);
 
         expect(onIngresar).toHaveBeenCalledTimes(1);
         expect(onIngresar).toHaveBeenCalledWith({
-            id: 'usuario1', nombre: 'Carlos Pinto', rut: '12345678-5',
-            correo: 'carlospinto@gmail.com', rol: 'paciente',
+            correo: 'carlospinto@example.com', contrasena,
         });
     });
 });

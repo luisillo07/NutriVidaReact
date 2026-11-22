@@ -22,7 +22,7 @@ describe('FormularioCita', () => {
 
         await persona.type(screen.getByLabelText('Nombre completo'), 'Carlos Pinto');
         await persona.type(screen.getByLabelText('RUT'), '12.345.678-5');
-        await persona.type(screen.getByLabelText('Correo electrónico'), 'carlospinto@gmail.com');
+        await persona.type(screen.getByLabelText('Correo electrónico'), 'carlospinto@example.test');
         await persona.type(screen.getByLabelText('Teléfono'), '912345678');
         await persona.selectOptions(screen.getByLabelText('Nutricionista'), 'NUT001');
         // jsdom no ofrece el calendario nativo: cambiamos el valor del control.
@@ -33,7 +33,7 @@ describe('FormularioCita', () => {
 
         expect(onAgendar).toHaveBeenCalledTimes(1);
         expect(onAgendar).toHaveBeenCalledWith({
-            nombre: 'Carlos Pinto', rut: '123456785', correo: 'carlospinto@gmail.com',
+            nombre: 'Carlos Pinto', rut: '123456785', correo: 'carlospinto@example.test',
             telefono: '912345678', nutricionistaCodigo: 'NUT001',
             fecha: '2030-01-07', hora: '09:00', motivo: 'Evaluación inicial',
         });
