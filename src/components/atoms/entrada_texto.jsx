@@ -16,6 +16,7 @@ function EntradaTexto(props) {
             min = {props.min}
             max = {props.max}
             step = {props.step}
+            maxLength = {props.maxLength}
             isInvalid = {props.invalido === true}
             isValid = {props.valido === true}
             required = {isRequired}

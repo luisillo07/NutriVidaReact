@@ -17,6 +17,7 @@ function FormularioCampo(props) {
                 min={props.min}
                 max={props.max}
                 step={props.step}
+                maxLength={props.maxLength}
                 invalido={error !== ""}
                 valido={props.valido === true}
                 required
