@@ -4,7 +4,7 @@ import { api, mensajeApi } from "../api/nutrivida.js";
 import FormularioUsuario from "../components/organisms/formulario_usuario.jsx";
 import PlantillaPrincipal from "../components/templates/plantilla_principal.jsx";
 
-const ruta = "/api/usuarios";
+const ruta = "/api/v1/usuarios";
 const titulos = { crear: "Crear usuario", detalle: "Datos del usuario", editar: "Editar usuario", desactivar: "Desactivar usuario" };
 const estado = (usuario) => usuario.activo === "S" ? "Activo" : "Inactivo";
 

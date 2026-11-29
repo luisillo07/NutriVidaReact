@@ -42,7 +42,7 @@ export default function useSesion() {
     useEffect(() => {
         if (!verificando || !token || !(vencimiento(token) > Date.now())) return;
         const control = new AbortController();
-        api.get("/api/auth/sesion", { signal: control.signal })
+        api.get("/api/v1/auth/sesion", { signal: control.signal })
             .then(({ data }) => {
                 if (control.signal.aborted) return;
                 setUsuarioActual(adaptarPerfil(data));

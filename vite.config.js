@@ -1,13 +1,18 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { loadEnv } from 'vite'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'NUTRIVIDA_')
+  // El destino AWS existente puede seleccionarse con NUTRIVIDA_BACKEND=http://172.31.43.186:8081.
+  const backend = process.env.NUTRIVIDA_BACKEND || env.NUTRIVIDA_BACKEND || 'http://localhost:8081'
+  return {
   server: {
     proxy: {
-      '/api': 'http://172.31.43.186:8081',
-      '/swagger-ui': 'http://172.31.43.186:8081',
-      '/v3/api-docs': 'http://172.31.43.186:8081',
+      '/api': backend,
+      '/swagger-ui': backend,
+      '/v3/api-docs': backend,
     },
   },
   plugins: [react()],
@@ -25,4 +30,5 @@ export default defineConfig({
       reportsDirectory: './coverage',
     },
   },
+  }
 })

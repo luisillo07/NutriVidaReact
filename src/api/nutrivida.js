@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const CLAVE_TOKEN = "nutrivida.token";
-const cliente = axios.create({ timeout: 10000 });
+export const cliente = axios.create({ timeout: 10000 });
 export const SESION_INVALIDA = "nutrivida:sesion-invalida";
 
 export function leerToken() {
@@ -40,7 +40,7 @@ api.interceptors.response.use(undefined, (error) => {
 });
 
 export async function iniciarSesion(credenciales) {
-    const { data } = await cliente.post("/api/auth/login", credenciales);
+    const { data } = await cliente.post("/api/v1/auth/login", credenciales);
     return data;
 }
 
@@ -54,5 +54,5 @@ export function mensajeApi(error, mensaje) {
 }
 
 export function registrarUsuario(datos) {
-    return cliente.post("/api/auth/registro", datos);
+    return cliente.post("/api/v1/auth/registro", datos);
 }
