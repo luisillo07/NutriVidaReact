@@ -25,6 +25,7 @@ function TarjetaCita({ cita, profesional, usuarioActual, onAccion }) {
                     <time dateTime={`${cita.fecha}T${cita.hora}`}>{formatearFechaCita(cita)}</time>
                 </p>
                 <p><strong>Paciente:</strong> {cita.nombre}</p>
+                <p><strong>Servicio:</strong> {cita.servicio?.nombre}</p>
                 <p><strong>RUT:</strong> {cita.rut.slice(0, -1)}-{cita.rut.slice(-1)}</p>
                 {usuarioActual.rol === "secretaria" && (
                     <>
@@ -35,6 +36,8 @@ function TarjetaCita({ cita, profesional, usuarioActual, onAccion }) {
                 <p className="text-break"><strong>Motivo:</strong> {cita.motivo}</p>
 
                 <div className="d-flex flex-column flex-sm-row gap-2 mt-3">
+                    <Boton texto="Ver detalle" variant="outline-success" className="flex-fill"
+                        onClick={() => onAccion("detalle", cita)} />
                     {puedeConfirmar && (
                         <Boton texto="Confirmar" className="flex-fill" onClick={() => onAccion("confirmar", cita)} />
                     )}

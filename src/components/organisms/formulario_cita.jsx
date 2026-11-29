@@ -1,14 +1,26 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Form, Row, Col } from "react-bootstrap";
 import FormularioCampo from "../molecules/formulario_campo";
 import Boton from "../atoms/boton";
 import CampoSeleccion from "../molecules/campo_seleccion.jsx";
-import nutricionistas from "../../data/nutricionistas.js";
+import useCatalogo from "../../hooks/useCatalogo.js";
+import EstadoDatos from "./estado_datos.jsx";
+import { cliente, mensajeApi } from "../../api/nutrivida.js";
 import { normalizarRut } from "../../utils/validaciones.js";
 import { DURACION_CITA, obtenerFechaActual, validarSolicitudCita } from "../../utils/citas.js";
 
 
 function FormularioCita({ citas, onAgendar }) {
+    const catalogo = useCatalogo("nutricionistas");
+    const catalogoServicios = useCatalogo("servicios");
+    const nutricionistas = catalogo.datos;
+    const [idServicio, setIdServicio] = useState("");
+    const opcionesServicios = catalogoServicios.datos.map(servicio => ({
+        valor: String(servicio.id),
+        texto: servicio.nombre
+    }));
+    const [enviando, setEnviando] = useState(false);
+    const [respuestaDisponibilidad, setDisponibilidad] = useState({ clave: "", horas: [], cargando: false, error: "" });
     const [nombre, setNombre] = useState("");
     const [rut, setRut] = useState("");
     const [correo, setCorreo] = useState("");
@@ -24,10 +36,27 @@ function FormularioCita({ citas, onAgendar }) {
     const [errores, setErrores] = useState({});
     const [resultado, setResultado] = useState(null);
     const profesional = nutricionistas.find((item) => item.codigo === nutricionistaCodigo);
+    const claveDisponibilidad = profesional && fecha ? `${profesional.id}:${fecha}` : "";
+    const disponibilidad = respuestaDisponibilidad.clave === claveDisponibilidad ? respuestaDisponibilidad
+        : { horas: [], cargando: Boolean(claveDisponibilidad), error: "" };
 
+    useEffect(() => {
+        if (!profesional || !fecha) return;
+        const control = new AbortController();
+        cliente.get(`/api/v1/nutricionistas/${profesional.id}/disponibilidad`, { params: { fecha }, signal: control.signal })
+            .then(({ data }) => {
+                if (!control.signal.aborted) setDisponibilidad({ clave: claveDisponibilidad, horas: data.horasOcupadas, cargando: false, error: "" });
+            })
+            .catch((fallo) => {
+                if (!control.signal.aborted) setDisponibilidad({ clave: claveDisponibilidad, horas: [], cargando: false,
+                    error: mensajeApi(fallo, "No se pudo consultar la disponibilidad. El horario se verificará al solicitar la cita.") });
+            });
+        return () => control.abort();
+    }, [profesional, fecha, claveDisponibilidad]);
 
-    function envio(evento) {
+    async function envio(evento) {
         evento.preventDefault();
+        if (enviando || catalogo.cargando || catalogo.error || catalogoServicios.cargando || catalogoServicios.error) return;
         setResultado(null);
 
         const datos = {
@@ -36,11 +65,16 @@ function FormularioCita({ citas, onAgendar }) {
             correo,
             telefono,
             nutricionistaCodigo,
+            idServicio: idServicio === "" ? null : Number(idServicio),
             fecha,
             hora,
             motivo
         };
-        const nuevosErrores = validarSolicitudCita(datos, nutricionistas, citas);
+        const nuevosErrores = {
+            ...validarSolicitudCita(datos, nutricionistas, citas),
+            idServicio: catalogoServicios.datos.some(servicio => servicio.id === datos.idServicio)
+                ? "" : "Selecciona un servicio disponible."
+        };
         setErrores(nuevosErrores);
 
         const hayErrores = Object.values(nuevosErrores).some(
@@ -51,7 +85,15 @@ function FormularioCita({ citas, onAgendar }) {
             return;
         }
 
-        const respuesta = onAgendar(datos);
+        setEnviando(true);
+        let respuesta;
+        try {
+            respuesta = await onAgendar(datos);
+        } catch (fallo) {
+            respuesta = { correcto: false, mensaje: mensajeApi(fallo, "No se pudo registrar la cita.") };
+        } finally {
+            setEnviando(false);
+        }
         setResultado(respuesta);
         if (!respuesta.correcto) {
             setErrores(respuesta.errores || {});
@@ -63,6 +105,7 @@ function FormularioCita({ citas, onAgendar }) {
         setCorreo("");
         setTelefono("");
         setNutricionistaCodigo("");
+        setIdServicio("");
         setFecha("");
         setHora("");
         setMotivo("");
@@ -71,6 +114,8 @@ function FormularioCita({ citas, onAgendar }) {
 
     return (
         <Form onSubmit={envio} noValidate>
+            <EstadoDatos {...catalogo} />
+            <EstadoDatos {...catalogoServicios} />
             {resultado && (
                 <Alert variant={resultado.correcto ? "success" : "danger"} role="status"
                     dismissible onClose={() => setResultado(null)}>
@@ -133,6 +178,14 @@ function FormularioCita({ citas, onAgendar }) {
             <fieldset className="mb-3">
                 <legend className="h5 mb-3">Datos de la cita</legend>
                 <CampoSeleccion
+                    id="cita-servicio"
+                    label="Servicio"
+                    valor={idServicio}
+                    onChange={setIdServicio}
+                    opciones={opcionesServicios}
+                    error={errores.idServicio}
+                />
+                <CampoSeleccion
                     id="cita-nutricionista"
                     label="Nutricionista"
                     valor={nutricionistaCodigo}
@@ -161,6 +214,11 @@ function FormularioCita({ citas, onAgendar }) {
                         />
                     </Col>
                 </Row>
+                {disponibilidad.cargando && <p role="status">Consultando disponibilidad…</p>}
+                {disponibilidad.error && <Alert variant="warning">{disponibilidad.error}</Alert>}
+                {!disponibilidad.cargando && disponibilidad.horas.length > 0 && (
+                    <p role="status" className="small text-secondary">Horarios ocupados: {disponibilidad.horas.join(", ")}.</p>
+                )}
                 <FormularioCampo
                     id="cita-motivo" label="Motivo de consulta" as="textarea" rows={3}
                     valor={motivo} onChange={setMotivo} error={errores.motivo}
@@ -170,6 +228,8 @@ function FormularioCita({ citas, onAgendar }) {
             <Boton
                 type="submit"
                 texto="Solicitar cita"
+                disabled={enviando || catalogo.cargando || Boolean(catalogo.error)
+                    || catalogoServicios.cargando || Boolean(catalogoServicios.error)}
             />
 
         </Form>

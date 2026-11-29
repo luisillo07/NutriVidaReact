@@ -58,6 +58,11 @@ function NavbarNutriVida({ onNavegar, usuarioActual, onCerrarSesion }) {
                                     {usuarioActual.rol === "secretaria" ? "Gestión de citas" : "Mis citas"}
                                 </NavDropdown.Item>
                                 {usuarioActual.rolBackend === "ADMIN" && (
+                                    <NavDropdown.Item href="/catalogo" onClick={(evento) => ir(evento, "/catalogo")}>
+                                        Gestión del catálogo
+                                    </NavDropdown.Item>
+                                )}
+                                {usuarioActual.rolBackend === "ADMIN" && (
                                     <NavDropdown.Item href="/usuarios" onClick={(evento) => ir(evento, "/usuarios")}>
                                         Gestión de usuarios
                                     </NavDropdown.Item>

@@ -2,7 +2,7 @@ import { Container } from "react-bootstrap";
 import PlantillaPrincipal from "../components/templates/plantilla_principal.jsx";
 import ListaCitas from "../components/organisms/lista_citas.jsx";
 
-function MisCitas({ usuarioActual, onCerrarSesion, citas, onReprogramar, onCancelar }) {
+function MisCitas({ usuarioActual, onCerrarSesion, estadoCitas, citas, onReprogramar, onCancelar }) {
     return (
         <PlantillaPrincipal usuarioActual={usuarioActual} onCerrarSesion={onCerrarSesion}>
             <Container className="py-4">
@@ -11,7 +11,7 @@ function MisCitas({ usuarioActual, onCerrarSesion, citas, onReprogramar, onCance
                 <p>
                     Aquí podrás consultar, reprogramar y cancelar tus citas.
                 </p>
-                <ListaCitas citas={citas} usuarioActual={usuarioActual}
+                <ListaCitas estadoCitas={estadoCitas} citas={citas} usuarioActual={usuarioActual}
                     onReprogramar={onReprogramar} onCancelar={onCancelar} />
             </Container>
         </PlantillaPrincipal>
