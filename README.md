@@ -2,18 +2,18 @@
 
 Aplicación frontend para una clínica nutricional de Temuco, desarrollada con React y Vite. Permite consultar servicios y profesionales, solicitar una cita y gestionarla según el rol de paciente o secretaría.
 
-La API Java con Spring Security y Oracle está en [backend-nutrivida](https://github.com/luisillo07/backend-nutrivida), rama `prueba`.
+La API Java con Spring Security y Oracle está en [backend-nutrivida](https://github.com/luisillo07/backend-nutrivida).
 
 ## Integrantes
 
 - Javier Espinoza
-- Benjamin Neira
+- Benjamín Neira
 - Luis Laffertte
 
 ## Desarrollo y compilación
 
-1. Usa Node.js 24 LTS y npm, con ambos repositorios en `prueba`.
-2. Primero prepara Oracle e inicia el backend en http://localhost:8081 siguiendo su [README](https://github.com/luisillo07/backend-nutrivida/blob/prueba/README.md). Debes revisar y ejecutar manualmente su script `sql/01_catalogo_citas.sql` en el esquema existente. Conserva tus credenciales y wallet.
+1. Usa Node.js 24 LTS y npm, con ambos repositorios en `main`.
+2. Primero prepara Oracle e inicia el backend en http://localhost:8081 siguiendo su [README](https://github.com/luisillo07/backend-nutrivida/blob/main/README.md). Conserva tus credenciales y wallet.
 3. En otra terminal, desde la raíz de este frontend:
 
 ```bash
@@ -24,9 +24,9 @@ npm run dev
 
 4. Abre http://localhost:5173. El catálogo se consulta públicamente; para solicitar o gestionar citas inicia sesión. ADMIN dispone de Gestión del catálogo en el menú Mi cuenta.
 
-En desarrollo, Vite reenvía `/api`, `/swagger-ui` y `/v3/api-docs` a una única dirección: `http://localhost:8081`. Para otro destino usa `NUTRIVIDA_BACKEND`; en PowerShell: `$env:NUTRIVIDA_BACKEND="http://localhost:8081"; npm run dev`. También se puede configurar en `.env.local`. Para utilizar el destino AWS ya existente: `NUTRIVIDA_BACKEND=http://172.31.43.186:8081` en el shell o archivo de entorno correspondiente. Swagger local está en http://localhost:8081/swagger-ui/index.html. En producción, publica `dist/` con el Nginx del backend para servir la aplicación, reenviar API y Swagger y resolver recargas de React Router. React usa rutas relativas y no necesita variables secretas.
+En desarrollo, Vite reenvía `/api`, `/swagger-ui` y `/v3/api-docs` a una única dirección: `http://localhost:8081`. Para otro destino usa `NUTRIVIDA_BACKEND`; en PowerShell: `$env:NUTRIVIDA_BACKEND="http://localhost:8081"; npm run dev`. También se puede configurar en `.env.local`. Swagger local está en http://localhost:8081/swagger-ui/index.html y, en AWS, en `http://<IP_PUBLICA_AWS>/swagger-ui/index.html` (se documenta en el README del backend). En producción, publica `dist/` con Nginx para servir la aplicación, reenviar API y Swagger y resolver recargas de React Router. React usa rutas relativas y no necesita variables secretas.
 
-El paquete de producción se genera con `npm run build`. Usa la [guía de EC2](https://github.com/luisillo07/backend-nutrivida/blob/main/deploy/EC2.md) de la rama coordinada del backend y su `deploy/nutrivida.nginx.conf`. Los enlaces a archivos nuevos de la rama base funcionarán después de integrar los cambios.
+El paquete de producción se genera con `npm run build`. Los pasos para publicarlo en la instancia EC2 y la configuración de Nginx están en la sección [Despliegue en AWS (EC2)](https://github.com/luisillo07/backend-nutrivida#despliegue-en-aws-ec2) del README del backend.
 
 ## Rutas y datos
 
@@ -40,6 +40,26 @@ El paquete de producción se genera con `npm run build`. Usa la [guía de EC2](h
 `POST /api/v1/auth/login` recibe `correo` y `contrasena`. El cliente conserva solo el JWT en `sessionStorage` de la pestaña y revalida con `GET /api/v1/auth/sesion` al recargar. Axios envía Bearer en las peticiones autenticadas. Un `401` borra la sesión vigente. Un `403` de una operación indica permiso insuficiente. Al salir se elimina el JWT local y la navegación vuelve al inicio. El backend verifica firma, vencimiento, estado y rol aunque se acceda directamente a su API.
 
 `/usuarios` llama a `GET /api/v1/usuarios` para listar, `GET /api/v1/usuarios/{id}` para consultar y abrir edición, `POST /api/v1/usuarios` para crear, `PUT /api/v1/usuarios/{id}` para editar nombre y apellido y `DELETE /api/v1/usuarios/{id}` para desactivar. Los inactivos aparecen identificados en la lista. `/registro` usa `POST /api/v1/auth/registro`, que crea una cuenta con rol `USUARIO`.
+
+`/servicios` y `/nutricionistas` consultan `GET /api/v1/servicios` y `GET /api/v1/nutricionistas`. `/catalogo` (ADMIN) lista con `incluirInactivos=true` y usa `POST`, `PUT` y `DELETE` sobre ambos recursos; el `DELETE` solo desactiva el ítem. `/agendar` consulta `GET /api/v1/nutricionistas/{id}/disponibilidad?fecha=AAAA-MM-DD` para mostrar los horarios ocupados y envía `POST /api/v1/citas`. `/mis-citas` usa `GET /api/v1/citas`, `PATCH /api/v1/citas/{id}/estado` y `PUT /api/v1/citas/{id}/reprogramacion`; `/gestion-citas` usa `GET /api/v1/citas/administracion`, `PATCH /api/v1/citas/{id}/estado` y `DELETE /api/v1/citas/{id}`.
+
+## Secuencia de operaciones
+
+Inicio de sesión y recarga de la página:
+
+1. El usuario ingresa correo y contraseña en `/login` y `useSesion` llama a `POST /api/v1/auth/login`.
+2. El backend valida las credenciales y responde con un JWT, el tipo `Bearer` y el perfil.
+3. El cliente guarda el JWT en `sessionStorage`, adapta el rol y redirige a la ruta de origen o a la vista que corresponde al rol.
+4. En cada petición protegida, Axios agrega `Authorization: Bearer <token>`.
+5. Al recargar la página, `RutaProtegida` muestra «Verificando sesión…» mientras `useSesion` consulta `GET /api/v1/auth/sesion`.
+6. Si el token es válido, se restaura el usuario y la vista; si venció o es inválido (`401`), se limpia la sesión y se redirige a `/login`.
+
+Solicitud de una cita:
+
+1. En `/agendar`, el formulario carga servicios y nutricionistas activos y, al elegir profesional y fecha, consulta los horarios ocupados.
+2. El usuario completa los datos y la interfaz valida RUT, correo, teléfono, fecha y horario.
+3. `useCitas` envía `POST /api/v1/citas`. El backend obtiene el propietario del JWT y valida disponibilidad y solapamientos.
+4. Con `201`, la interfaz muestra la confirmación y la cita aparece en `/mis-citas` como Pendiente. Con `400` o `409` muestra el mensaje del backend y no indica éxito.
 
 ## Recorrido del código
 
@@ -79,7 +99,7 @@ Las validaciones generales están en [src/utils/validaciones.js](src/utils/valid
 - Las citas Canceladas no ocupan horario. Al reprogramar se excluye la propia cita de la búsqueda de conflictos.
 - Las operaciones comprueban rol, propiedad, estado y fecha de la cita antes de modificarla.
 
-Los días y horarios de cada profesional provienen de Oracle. Los arreglos originales se conservan como referencia; el script SQL del backend usa sus mismos datos iniciales.
+Los días y horarios de cada profesional provienen de Oracle. Los arreglos originales de `src/data` se conservan como referencia.
 
 ## Arquitectura y Atomic Design
 
@@ -93,6 +113,7 @@ NutriVidaReact/
 ├── src/
 │   ├── assets/
 │   ├── components/
+│   │   ├── RutaProtegida.jsx
 │   │   ├── atoms/          # Boton, Enlace, EntradaTexto, Imagen…
 │   │   ├── molecules/      # FormularioCampo, CampoSeleccion, TarjetaCita…
 │   │   ├── organisms/      # Formularios, ListaCitas, navegación y footer
@@ -102,8 +123,8 @@ NutriVidaReact/
 │   │   │   └── formulario_cita.test.jsx
 │   │   └── templates/      # PlantillaPrincipal
 │   ├── api/                # Cliente Axios
-│   ├── hooks/              # Sesión JWT
-│   ├── data/               # Profesionales y contenido informativo
+│   ├── hooks/              # Sesión JWT, catálogo y citas
+│   ├── data/               # Contenido informativo
 │   ├── pages/              # Las páginas del mapa de rutas
 │   ├── utils/
 │   │   ├── validaciones.js
@@ -124,7 +145,7 @@ NutriVidaReact/
 | Organismos | Formularios, listados, navegación y footer. Reciben datos y acciones mediante props. |
 | Plantilla | Estructura común de cabecera, contenido recibido por `children` y pie. |
 | Páginas | Contenido de cada ruta y conexión con la plantilla. |
-| App | Estado compartido de usuario y citas, acciones del CRUD y mapa de rutas. |
+| App | Estado compartido de usuario y citas (hooks `useSesion` y `useCitas`), acciones del CRUD y mapa de rutas protegidas con `RutaProtegida`. |
 | Utils | Funciones de validación y reglas reutilizadas por los formularios y las acciones. |
 
 `useState` guarda los campos, errores y resultados de los formularios. El hook de sesión mantiene `usuarioActual` y `useCitas` mantiene una copia de las citas consultadas a la API. Los datos bajan mediante props y los componentes avisan al padre mediante funciones como `onIngresar` y `onAgendar`. Las actualizaciones de citas crean nuevos arreglos y objetos con operaciones como `map`, `filter` y el operador de propagación (`...`).
