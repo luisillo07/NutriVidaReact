@@ -25,6 +25,7 @@ import Seguimiento from "./pages/seguimiento.jsx";
 import DetalleServicio from "./pages/detalle_servicio.jsx";
 import ComprobanteCita from "./pages/comprobante_cita.jsx";
 import Blog from "./pages/blog.jsx";
+import Reportes from "./pages/reportes.jsx";
 import MensajesContacto from "./pages/mensajes_contacto.jsx";
 import PagoReserva from "./pages/pago_reserva.jsx";
 
@@ -85,6 +86,7 @@ function App() {
                     <Route path="/catalogo" element={<Catalogo usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
                     <Route path="/usuarios" element={<Usuarios usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
                     <Route path="/asignaciones" element={<Asignaciones usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
+                    <Route path="/reportes" element={<Reportes usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
                     <Route path="/mensajes-contacto" element={<MensajesContacto usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
                 </Route>
                 <Route path="*" element={<NoEncontrada usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />

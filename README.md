@@ -24,7 +24,7 @@ React 19, Vite 8, JavaScript, React Router, Bootstrap 5 y React-Bootstrap. Los c
 | Público | Inicio, Nosotros, profesionales, catálogo con categorías, búsqueda, filtros, ofertas y disponibilidad, detalle de servicio, blog y contacto con folio y mapa de Temuco. Incluye registro e inicio de sesión. |
 | Paciente · `USUARIO` | `/agendar`, `/mis-citas`, `/seguimiento` y `/citas/:id/pago`. Reserva, reprograma y cancela citas propias según su estado, recibe recordatorios, consulta su seguimiento y accede al pago opcional y su comprobante. |
 | Nutricionista · `NUTRICIONISTA` | `/panel-nutricionista`. Consulta su agenda, confirma y registra resultados de sus citas. Gestiona las fichas, mediciones y planes de sus pacientes asignados. |
-| Administrador · `ADMIN` | `/usuarios`, `/catalogo`, `/gestion-citas`, `/asignaciones` y `/mensajes-contacto`. Gestiona usuarios, roles, profesionales, servicios, categorías y asignaciones. Puede cancelar o archivar citas según su estado. También puede reservar para su cuenta desde `/agendar`. |
+| Administrador · `ADMIN` | `/usuarios`, `/catalogo`, `/gestion-citas`, `/asignaciones`, `/reportes` y `/mensajes-contacto`. Gestiona usuarios, roles, profesionales, servicios, categorías y asignaciones. Consulta reportes agregados y puede cancelar o archivar citas según su estado. También puede reservar para su cuenta desde `/agendar`. |
 | Roles autenticados | `/perfil` permite editar el nombre y apellido propios. `/citas/:id/comprobante` está sujeto a la autorización de la API. |
 
 La interfaz guarda el JWT en `sessionStorage` y revalida la sesión al recargar. El registro público crea cuentas `USUARIO`. La API protege los datos clínicos por rol y pertenencia. Una cita pendiente no habilita acceso clínico y el administrador no consulta fichas, mediciones ni planes.
@@ -77,6 +77,15 @@ La llave de integración se configura en el backend. Usa las tarjetas oficiales 
 - `src/components/` agrupa átomos, moléculas, organismos y plantillas. `src/pages/` contiene las vistas.
 - `src/api/nutrivida.js` centraliza Axios y el encabezado Bearer. `src/hooks/` contiene la sesión y las consultas a la API.
 - `src/data/blog.js` contiene los artículos públicos. Los flujos clínicos, de agenda y de pago usan la API.
+
+**Resultado de la ejecución de entrega con Vitest 5.0.5:** 6 archivos de pruebas y 12 pruebas aprobadas. La suite incluye validación de RUT, reglas de citas, formularios de login y reserva, filtro de reportes y presentación del estado de pago recibido del servidor.
+
+| Cobertura global V8 | Resultado |
+| --- | ---: |
+| Statements | 19,61 % |
+| Branches | 19,69 % |
+| Functions | 16,62 % |
+| Lines | 20,69 % |
 
 ```bash
 npm run test:run

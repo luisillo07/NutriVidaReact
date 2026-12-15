@@ -86,6 +86,9 @@ function NavbarNutriVida({ onNavegar, usuarioActual, onCerrarSesion, puedeAgenda
                                     <NavDropdown.Item href="/asignaciones" onClick={(evento) => ir(evento, "/asignaciones")}>
                                         Asignaciones clínicas
                                     </NavDropdown.Item>
+                                    <NavDropdown.Item href="/reportes" onClick={(evento) => ir(evento, "/reportes")}>
+                                        Reportes
+                                    </NavDropdown.Item>
                                     <NavDropdown.Item href="/mensajes-contacto" onClick={(evento) => ir(evento, "/mensajes-contacto")}>
                                         Consultas de contacto
                                     </NavDropdown.Item>
