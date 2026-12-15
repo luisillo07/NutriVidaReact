@@ -24,6 +24,8 @@ import Asignaciones from "./pages/asignaciones.jsx";
 import Seguimiento from "./pages/seguimiento.jsx";
 import DetalleServicio from "./pages/detalle_servicio.jsx";
 import ComprobanteCita from "./pages/comprobante_cita.jsx";
+import Blog from "./pages/blog.jsx";
+import MensajesContacto from "./pages/mensajes_contacto.jsx";
 
 function App() {
     const sesion = useSesion();
@@ -42,6 +44,8 @@ function App() {
                 <Route path="/servicios" element={<Servicios usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
                 <Route path="/servicios/:id" element={<DetalleServicio usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
                 <Route path="/contacto" element={<Contacto usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
+                <Route path="/blog" element={<Blog usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
+                <Route path="/blog/:slug" element={<Blog usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
                 <Route path="/nutricionistas" element={<Nutricionistas usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
                 <Route path="/login" element={ <Login usuarioActual={usuarioActual} onIngresar={ingresar}/>}/>
                 <Route path="/registro" element={<Registro />} />
@@ -78,6 +82,7 @@ function App() {
                     <Route path="/catalogo" element={<Catalogo usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
                     <Route path="/usuarios" element={<Usuarios usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
                     <Route path="/asignaciones" element={<Asignaciones usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
+                    <Route path="/mensajes-contacto" element={<MensajesContacto usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
                 </Route>
                 <Route path="*" element={<NoEncontrada usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
             </Routes>

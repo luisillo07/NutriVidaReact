@@ -48,6 +48,9 @@ function NavbarNutriVida({ onNavegar, usuarioActual, onCerrarSesion, puedeAgenda
                         <Nav.Link href="/contacto" onClick={(evento) => ir(evento, "/contacto")}>
                             Contacto
                         </Nav.Link>
+                        <Nav.Link href="/blog" onClick={(evento) => ir(evento, "/blog")}>
+                            Blog
+                        </Nav.Link>
                     </Nav>
 
                     <Nav className="gap-2 align-items-lg-center mt-3 mt-lg-0">
@@ -82,6 +85,9 @@ function NavbarNutriVida({ onNavegar, usuarioActual, onCerrarSesion, puedeAgenda
                                     </NavDropdown.Item>
                                     <NavDropdown.Item href="/asignaciones" onClick={(evento) => ir(evento, "/asignaciones")}>
                                         Asignaciones clínicas
+                                    </NavDropdown.Item>
+                                    <NavDropdown.Item href="/mensajes-contacto" onClick={(evento) => ir(evento, "/mensajes-contacto")}>
+                                        Consultas de contacto
                                     </NavDropdown.Item>
                                 </>}
                                 <NavDropdown.Divider />

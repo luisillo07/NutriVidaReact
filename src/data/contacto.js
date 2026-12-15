@@ -1,7 +1,7 @@
 export const presentacionContacto = {
     titulo: "Formulario de contacto",
-    descripcion: "Por favor, completa el siguiente formulario para enviarnos tu consulta o mensaje. Nos pondremos en contacto contigo lo antes posible.",
-    confirmacion: "¡Formulario enviado correctamente!"
+    descripcion: "Envíanos tu consulta general y conserva el folio de recepción.",
+    confirmacion: "Consulta registrada."
 };
 
 export default presentacionContacto;

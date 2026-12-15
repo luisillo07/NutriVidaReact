@@ -39,6 +39,9 @@ function Footer({ onNavegar, puedeAgendar }) {
                             <Nav.Link href="/contacto" onClick={(evento) => ir(evento, "/contacto")}>
                                 Contacto
                             </Nav.Link>
+                            <Nav.Link href="/blog" onClick={(evento) => ir(evento, "/blog")}>
+                                Blog
+                            </Nav.Link>
 
                             {puedeAgendar && <Nav.Link href="/agendar" onClick={(evento) => ir(evento, "/agendar")}>
                                 Agendar cita
@@ -51,12 +54,12 @@ function Footer({ onNavegar, puedeAgendar }) {
 
                     </Col>
 
-                    <Col md={4}>
-                        <h5>Ubicación</h5>
+                    <Col md={4} id="ubicacion">
+                        <h5>Mapa de Temuco</h5>
 
                         <iframe
                             className="mapa-ubicacion"
-                            title="Ubicación de NutriVida"
+                            title="Mapa interactivo de Temuco"
                             src="https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d6406.418374455775!2d-72.5920174363592!3d-38.74030187186753!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1ses-419!2scl!4v1788549148046!5m2!1ses-419!2scl"
                             width="600"
                             height="450"
@@ -65,6 +68,8 @@ function Footer({ onNavegar, puedeAgendar }) {
                             loading="lazy"
                             referrerPolicy="strict-origin-when-cross-origin"
                         />
+                        <a href="https://www.google.com/maps/search/?api=1&query=Temuco%2C+Chile"
+                            target="_blank" rel="noreferrer" className="link-light">Ver Temuco en Google Maps</a>
                     </Col>
                 </Row>
 
