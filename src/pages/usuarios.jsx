@@ -2,10 +2,15 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Container, Modal, Table } from "react-bootstrap";
 import { api, mensajeApi } from "../api/nutrivida.js";
 import FormularioUsuario from "../components/organisms/formulario_usuario.jsx";
+import FormularioRolUsuario from "../components/organisms/formulario_rol_usuario.jsx";
 import PlantillaPrincipal from "../components/templates/plantilla_principal.jsx";
+import { ROLES } from "../utils/roles.js";
 
 const ruta = "/api/v1/usuarios";
-const titulos = { crear: "Crear usuario", detalle: "Datos del usuario", editar: "Editar usuario", desactivar: "Desactivar usuario" };
+const titulos = {
+    crear: "Crear usuario", detalle: "Datos del usuario", editar: "Editar usuario",
+    rol: "Cambiar rol", desactivar: "Desactivar usuario"
+};
 const estado = (usuario) => usuario.activo === "S" ? "Activo" : "Inactivo";
 
 export default function Usuarios({ usuarioActual, onCerrarSesion }) {
@@ -88,6 +93,13 @@ export default function Usuarios({ usuarioActual, onCerrarSesion }) {
         }
     }
 
+    async function cambiarRol(datos) {
+        await api.put(`${ruta}/${modal.usuario.idUsuario}/rol`, datos);
+        setModal(null);
+        setAviso("Rol actualizado.");
+        await actualizarLista();
+    }
+
     return <PlantillaPrincipal usuarioActual={usuarioActual} onCerrarSesion={onCerrarSesion}>
         <Container className="py-4">
             <h1>Gestión de usuarios</h1>
@@ -99,21 +111,24 @@ export default function Usuarios({ usuarioActual, onCerrarSesion }) {
             {error && <Alert variant="danger" role="alert">{error}</Alert>}
             {cargando && <p role="status">Cargando usuarios…</p>}
             {!cargando && !error && usuarios.length === 0 && <p>No hay usuarios registrados.</p>}
-            {usuarios.length > 0 && <Table responsive striped hover>
+            {usuarios.length > 0 && <Table responsive striped hover className="tabla-usuarios">
                 <thead>
                     <tr><th>ID</th><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr>
                 </thead>
                 <tbody>{usuarios.map((usuario) => (
                     <tr key={usuario.idUsuario}>
-                        <td>{usuario.idUsuario}</td>
-                        <td>{usuario.nombre} {usuario.apellido}</td>
-                        <td>{usuario.correo}</td>
-                        <td>{usuario.rol}</td>
-                        <td>{estado(usuario)}</td>
-                        <td>
+                        <td data-label="ID">{usuario.idUsuario}</td>
+                        <td data-label="Nombre">{usuario.nombre} {usuario.apellido}</td>
+                        <td data-label="Correo">{usuario.correo}</td>
+                        <td data-label="Rol">{ROLES[usuario.rol]?.nombre ?? usuario.rol}</td>
+                        <td data-label="Estado">{estado(usuario)}</td>
+                        <td data-label="Acciones">
                             <div className="d-flex flex-wrap gap-2">
                                 <Button size="sm" variant="outline-secondary" disabled={ocupado} onClick={() => consultar(usuario.idUsuario, "detalle")}>Ver</Button>
                                 <Button size="sm" variant="outline-primary" disabled={ocupado} onClick={() => consultar(usuario.idUsuario, "editar")}>Editar</Button>
+                                <Button size="sm" variant="outline-primary"
+                                    disabled={ocupado || usuario.idUsuario === usuarioActual.id}
+                                    onClick={() => consultar(usuario.idUsuario, "rol")}>Cambiar rol</Button>
                                 <Button size="sm" variant="outline-danger"
                                     disabled={ocupado || usuario.activo !== "S" || usuario.idUsuario === usuarioActual.id}
                                     onClick={() => abrir("desactivar", usuario)}>Desactivar</Button>
@@ -130,11 +145,16 @@ export default function Usuarios({ usuarioActual, onCerrarSesion }) {
                     {errorModal && <Alert variant="danger">{errorModal}</Alert>}
                     {(modal.tipo === "crear" || modal.tipo === "editar") &&
                         <FormularioUsuario usuario={modal.usuario} onGuardar={guardar} onOcupado={setOcupado} />}
+                    {modal.tipo === "rol" &&
+                        <FormularioRolUsuario usuario={modal.usuario} onGuardar={cambiarRol} onOcupado={setOcupado} />}
                     {modal.tipo === "detalle" && <dl className="mb-0">
                         <dt>ID</dt><dd>{modal.usuario.idUsuario}</dd>
                         <dt>Nombre</dt><dd>{modal.usuario.nombre} {modal.usuario.apellido}</dd>
                         <dt>Correo</dt><dd>{modal.usuario.correo}</dd>
-                        <dt>Rol</dt><dd>{modal.usuario.rol}</dd>
+                        <dt>Rol</dt><dd>{ROLES[modal.usuario.rol]?.nombre ?? modal.usuario.rol}</dd>
+                        {modal.usuario.nutricionista && <>
+                            <dt>Profesional vinculado</dt><dd>{modal.usuario.nutricionista.nombre}</dd>
+                        </>}
                         <dt>Estado</dt><dd>{estado(modal.usuario)}</dd>
                     </dl>}
                     {modal.tipo === "desactivar" && <>

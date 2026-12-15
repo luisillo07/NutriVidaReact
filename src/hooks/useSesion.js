@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, guardarToken, iniciarSesion, leerToken, SESION_INVALIDA, vencimiento } from "../api/nutrivida.js";
-
-const rolesCitas = { ADMIN: "secretaria", USUARIO: "paciente" };
+import { ROLES } from "../utils/roles.js";
 
 function adaptarPerfil(perfil) {
-    if (!Object.hasOwn(rolesCitas, perfil?.rol)) throw new Error("Rol desconocido");
-    return { ...perfil, rolBackend: perfil.rol, rol: rolesCitas[perfil.rol] };
+    if (!Object.hasOwn(ROLES, perfil?.rol)) throw new Error("Rol desconocido");
+    const rol = ROLES[perfil.rol];
+    return { ...perfil, rolBackend: perfil.rol, rol: rol.rolCitas ?? perfil.rol, nombreRol: rol.nombre };
 }
 
 export default function useSesion() {
@@ -79,5 +79,10 @@ export default function useSesion() {
         setIntento((valor) => valor + 1);
     }
 
-    return { usuarioActual, verificando, errorSesion, reintentar, cerrarSesion, ingresar };
+    const actualizarPerfil = useCallback((datos) => {
+        const perfil = adaptarPerfil(datos);
+        setUsuarioActual(actual => actual?.id === perfil.id ? perfil : actual);
+    }, []);
+
+    return { usuarioActual, verificando, errorSesion, reintentar, cerrarSesion, ingresar, actualizarPerfil };
 }

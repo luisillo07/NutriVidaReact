@@ -17,11 +17,14 @@ import Registro from "./pages/registro.jsx";
 import RutaProtegida from "./components/RutaProtegida.jsx";
 import useCitas from "./hooks/useCitas.js";
 import Catalogo from "./pages/catalogo.jsx";
+import Perfil from "./pages/perfil.jsx";
+import PanelNutricionista from "./pages/panel_nutricionista.jsx";
+import { ROLES_CITAS } from "./utils/roles.js";
 
 function App() {
     const sesion = useSesion();
     const { usuarioActual, cerrarSesion } = sesion;
-    const agenda = useCitas(usuarioActual);
+    const agenda = useCitas(ROLES_CITAS.includes(usuarioActual?.rolBackend) ? usuarioActual : null);
     const { citas, agendar: agendarCita, reprogramar: reprogramarCita,
         confirmar: confirmarCita, cancelar: cancelarCita, eliminar: eliminarCita } = agenda;
     const ingresar = sesion.ingresar;
@@ -38,18 +41,29 @@ function App() {
                 <Route path="/login" element={ <Login usuarioActual={usuarioActual} onIngresar={ingresar}/>}/>
                 <Route path="/registro" element={<Registro />} />
                 <Route element={<RutaProtegida sesion={sesion} />}>
+                    <Route path="/perfil" element={
+                        <Perfil usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion}
+                            onPerfilActualizado={sesion.actualizarPerfil} />
+                    } />
+                </Route>
+                <Route element={<RutaProtegida sesion={sesion} roles={["NUTRICIONISTA"]} />}>
+                    <Route path="/panel-nutricionista" element={
+                        <PanelNutricionista usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />
+                    } />
+                </Route>
+                <Route element={<RutaProtegida sesion={sesion} roles={ROLES_CITAS} />}>
                     <Route path="/agendar" element={
                         <AgendarCita usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion}
                             citas={citas} onAgendar={agendarCita} />
                     } />
                 </Route>
-                <Route element={<RutaProtegida sesion={sesion} rol="USUARIO" />}>
+                <Route element={<RutaProtegida sesion={sesion} roles={["USUARIO"]} />}>
                     <Route path="/mis-citas" element={
                         <MisCitas usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion}
                             estadoCitas={agenda} citas={citasPaciente} onReprogramar={reprogramarCita} onCancelar={cancelarCita} />
                     } />
                 </Route>
-                <Route element={<RutaProtegida sesion={sesion} rol="ADMIN" />}>
+                <Route element={<RutaProtegida sesion={sesion} roles={["ADMIN"]} />}>
                     <Route path="/gestion-citas" element={
                         <GestionCitas usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion}
                             estadoCitas={agenda} citas={citas} onConfirmar={confirmarCita} onCancelar={cancelarCita} onEliminar={eliminarCita} />

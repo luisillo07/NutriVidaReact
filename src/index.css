@@ -121,3 +121,31 @@
     font-weight: 700;
     line-height: 1.15;
 }
+@media (max-width: 575.98px) {
+    .tabla-usuarios thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .tabla-usuarios, .tabla-usuarios tbody, .tabla-usuarios tr, .tabla-usuarios td {
+        display: block;
+    }
+    .tabla-usuarios tr {
+        border: 1px solid var(--bs-border-color);
+        border-radius: .5rem;
+        overflow: hidden;
+        margin-bottom: .75rem;
+    }
+    .tabla-usuarios td {
+        overflow-wrap: anywhere;
+    }
+    .tabla-usuarios td::before {
+        content: attr(data-label);
+        display: block;
+        font-weight: 600;
+        font-size: .875rem;
+        margin-bottom: .125rem;
+    }
+}

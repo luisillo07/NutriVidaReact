@@ -17,7 +17,9 @@ export default function FormularioUsuario({ usuario, onGuardar, onOcupado }) {
         evento.preventDefault();
         if (guardando) return;
 
-        const validacion = { nombre: validarObligatorio(nombre), apellido: validarObligatorio(apellido) };
+        const validarNombre = valor => validarObligatorio(valor)
+            || (usuario && valor.trim().length > 255 ? "Ingresa un máximo de 255 caracteres." : "");
+        const validacion = { nombre: validarNombre(nombre), apellido: validarNombre(apellido) };
         if (!usuario) {
             validacion.correo = validarCorreo(correo);
             validacion.contrasena = validarObligatorio(contrasena)
@@ -48,8 +50,10 @@ export default function FormularioUsuario({ usuario, onGuardar, onOcupado }) {
         <Form onSubmit={guardar} noValidate>
             {mensaje && <Alert variant="danger" role="alert">{mensaje}</Alert>}
             <fieldset disabled={guardando}>
-                <FormularioCampo id="usuario-nombre" label="Nombre" valor={nombre} onChange={setNombre} error={errores.nombre} />
-                <FormularioCampo id="usuario-apellido" label="Apellido" valor={apellido} onChange={setApellido} error={errores.apellido} />
+                <FormularioCampo id="usuario-nombre" label="Nombre" valor={nombre} onChange={setNombre}
+                    error={errores.nombre} maxLength={usuario ? 255 : undefined} />
+                <FormularioCampo id="usuario-apellido" label="Apellido" valor={apellido} onChange={setApellido}
+                    error={errores.apellido} maxLength={usuario ? 255 : undefined} />
                 {!usuario && <>
                     <FormularioCampo id="usuario-correo" label="Correo electrónico" type="email" valor={correo} onChange={setCorreo} error={errores.correo} />
                     <FormularioCampo id="usuario-contrasena" label="Contraseña" type="password" valor={contrasena} onChange={setContrasena} error={errores.contrasena} />

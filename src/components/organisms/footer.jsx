@@ -1,6 +1,6 @@
 import { Container, Row, Col, Nav } from "react-bootstrap";
 
-function Footer({ onNavegar }) {
+function Footer({ onNavegar, puedeAgendar }) {
     function ir(evento, ruta) {
         // Permite abrir el enlace en otra pestaña con Ctrl/Cmd + clic.
         if (evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
@@ -40,9 +40,9 @@ function Footer({ onNavegar }) {
                                 Contacto
                             </Nav.Link>
 
-                            <Nav.Link href="/agendar" onClick={(evento) => ir(evento, "/agendar")}>
+                            {puedeAgendar && <Nav.Link href="/agendar" onClick={(evento) => ir(evento, "/agendar")}>
                                 Agendar cita
-                            </Nav.Link>
+                            </Nav.Link>}
 
                             <Nav.Link href="/login" onClick={(evento) => ir(evento, "/login")}>
                                 Iniciar sesión

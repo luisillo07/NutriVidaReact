@@ -1,7 +1,7 @@
 import { startTransition } from "react";
 import { Navbar, Nav, NavDropdown, Container } from "react-bootstrap";
 
-function NavbarNutriVida({ onNavegar, usuarioActual, onCerrarSesion }) {
+function NavbarNutriVida({ onNavegar, usuarioActual, onCerrarSesion, puedeAgendar }) {
     function ir(evento, ruta) {
         // Permite abrir el enlace en otra pestaña con Ctrl/Cmd + clic.
         if (evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
@@ -16,7 +16,7 @@ function NavbarNutriVida({ onNavegar, usuarioActual, onCerrarSesion }) {
         });
     }
 
-    const rutaCitas = usuarioActual?.rol === "secretaria" ? "/gestion-citas" : "/mis-citas";
+    const rol = usuarioActual?.rolBackend;
 
     return (
         <Navbar expand="lg" className="navegacion-nutrivida">
@@ -53,20 +53,31 @@ function NavbarNutriVida({ onNavegar, usuarioActual, onCerrarSesion }) {
                     <Nav className="gap-2 align-items-lg-center mt-3 mt-lg-0">
                         {usuarioActual ? (
                             <NavDropdown title="Mi cuenta" id="menu-cuenta">
-                                <NavDropdown.Header>{usuarioActual.nombre}</NavDropdown.Header>
-                                <NavDropdown.Item href={rutaCitas} onClick={(evento) => ir(evento, rutaCitas)}>
-                                    {usuarioActual.rol === "secretaria" ? "Gestión de citas" : "Mis citas"}
+                                <NavDropdown.Header>{usuarioActual.nombre} · {usuarioActual.nombreRol}</NavDropdown.Header>
+                                <NavDropdown.Item href="/perfil" onClick={(evento) => ir(evento, "/perfil")}>
+                                    Mi perfil
                                 </NavDropdown.Item>
-                                {usuarioActual.rolBackend === "ADMIN" && (
+                                {rol === "USUARIO" && <>
+                                    <NavDropdown.Item href="/mis-citas" onClick={(evento) => ir(evento, "/mis-citas")}>
+                                        Mis citas
+                                    </NavDropdown.Item>
+                                </>}
+                                {rol === "NUTRICIONISTA" && (
+                                    <NavDropdown.Item href="/panel-nutricionista" onClick={(evento) => ir(evento, "/panel-nutricionista")}>
+                                        Panel nutricionista
+                                    </NavDropdown.Item>
+                                )}
+                                {rol === "ADMIN" && <>
+                                    <NavDropdown.Item href="/gestion-citas" onClick={(evento) => ir(evento, "/gestion-citas")}>
+                                        Gestión de citas
+                                    </NavDropdown.Item>
                                     <NavDropdown.Item href="/catalogo" onClick={(evento) => ir(evento, "/catalogo")}>
                                         Gestión del catálogo
                                     </NavDropdown.Item>
-                                )}
-                                {usuarioActual.rolBackend === "ADMIN" && (
                                     <NavDropdown.Item href="/usuarios" onClick={(evento) => ir(evento, "/usuarios")}>
                                         Gestión de usuarios
                                     </NavDropdown.Item>
-                                )}
+                                </>}
                                 <NavDropdown.Divider />
                                 <NavDropdown.Item as="button" type="button" onClick={salir}>
                                     Cerrar sesión
@@ -78,13 +89,13 @@ function NavbarNutriVida({ onNavegar, usuarioActual, onCerrarSesion }) {
                             </Nav.Link>
                         )}
 
-                        <Nav.Link
+                        {puedeAgendar && <Nav.Link
                             href="/agendar"
                             className="navegacion-agendar text-center"
                             onClick={(evento) => ir(evento, "/agendar")}
                         >
                             Agendar cita
-                        </Nav.Link>
+                        </Nav.Link>}
                     </Nav>
                 </Navbar.Collapse>
             </Container>
