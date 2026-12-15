@@ -98,5 +98,5 @@ El reporte se genera en `coverage/index.html`, que se puede abrir localmente tra
 
 | Material | Enlace |
 | --- | --- |
-| Google Drive | Pendiente de agregar |
+| Google Drive | https://drive.google.com/drive/folders/12_JQH7DPRTeXOF1_4YPEE1JQZkvM2jN6?usp=sharing |
 | Video de defensa | Pendiente de agregar |
