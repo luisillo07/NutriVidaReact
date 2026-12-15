@@ -99,4 +99,4 @@ El reporte se genera en `coverage/index.html`, que se puede abrir localmente tra
 | Material | Enlace |
 | --- | --- |
 | Google Drive | https://drive.google.com/drive/folders/12_JQH7DPRTeXOF1_4YPEE1JQZkvM2jN6?usp=sharing |
-| Video de defensa | Pendiente de agregar |
+| Video de defensa | https://drive.google.com/file/d/1EC6fridwt4YQhdM7lVRjPdM7Wqx-UaN4/view?usp=sharing |
