@@ -72,7 +72,9 @@ export default function Catalogo({ usuarioActual, onCerrarSesion }) {
 
     const etiquetas = { codigo: "Código", nombre: "Nombre", tipo: "Tipo", duracion: "Duración", modalidad: "Modalidad",
         profesional: "Profesional", precio: "Precio", descripcion: "Descripción", especialidad: "Especialidad",
-        diasAtencion: "Días de atención", horaInicio: "Hora de inicio", horaFin: "Hora de término", imagen: "Imagen" };
+        diasAtencion: "Días de atención", horaInicio: "Hora de inicio", horaFin: "Hora de término", imagen: "Imagen",
+        precioOferta: "Precio de oferta", umbralCritico: "Umbral crítico", cuposProximos: "Cupos próximos 7 días" };
+    const nombreRecurso = { servicios: "servicio", nutricionistas: "nutricionista", categorias: "categoría" }[recurso];
 
     return <PlantillaPrincipal usuarioActual={usuarioActual} onCerrarSesion={onCerrarSesion}>
         <Container className="py-4">
@@ -82,19 +84,27 @@ export default function Catalogo({ usuarioActual, onCerrarSesion }) {
                 setRecurso(valor); setItems([]); setAviso(""); setError(""); setCargando(true);
             }}>
                 <Nav.Item><Nav.Link eventKey="servicios" disabled={ocupado}>Servicios y planes</Nav.Link></Nav.Item>
+                <Nav.Item><Nav.Link eventKey="categorias" disabled={ocupado}>Categorías</Nav.Link></Nav.Item>
                 <Nav.Item><Nav.Link eventKey="nutricionistas" disabled={ocupado}>Nutricionistas</Nav.Link></Nav.Item>
             </Nav>
             <EstadoDatos cargando={cargando} error={error} recargar={actualizar} />
             {aviso && <Alert variant="success" role="status" dismissible onClose={() => setAviso("")}>{aviso}</Alert>}
             <div className="d-flex gap-2 mb-3">
-                <Button variant="success" disabled={ocupado || cargando} onClick={() => abrir("crear")}>Crear {recurso === "servicios" ? "servicio" : "nutricionista"}</Button>
+                <Button variant="success" disabled={ocupado || cargando} onClick={() => abrir("crear")}>Crear {nombreRecurso}</Button>
                 <Button variant="outline-success" disabled={ocupado || cargando} onClick={actualizar}>Actualizar lista</Button>
             </div>
             {!cargando && !error && <Table responsive striped bordered hover>
-                <thead><tr><th>Código</th><th>Nombre</th><th>Estado</th><th>Acciones</th></tr></thead>
+                <thead><tr>{recurso !== "categorias" && <th>Código</th>}<th>Nombre</th><th>Estado</th><th>Acciones</th></tr></thead>
                 <tbody>{items.map(item => <tr key={item.id}>
-                    <td>{item.codigo}</td><td>{item.nombre}</td>
-                    <td><Badge bg={item.activo === "S" ? "success" : "secondary"}>{item.activo === "S" ? "Activo" : "Inactivo"}</Badge></td>
+                    {recurso !== "categorias" && <td>{item.codigo}</td>}<td>{item.nombre}
+                        {item.categoria && <small className="d-block text-secondary">{item.categoria.nombre}</small>}
+                    </td>
+                    <td><div className="d-flex gap-1 flex-wrap">
+                        <Badge bg={item.activo === "S" ? "success" : "secondary"}>{item.activo === "S" ? "Activo" : "Inactivo"}</Badge>
+                        {item.activo === "S" && item.disponibilidadCritica && <Badge bg="warning" text="dark">Disponibilidad crítica</Badge>}
+                        {item.destacado && <Badge bg="primary">Destacado</Badge>}
+                        {item.precioOferta != null && <Badge bg="success">Oferta</Badge>}
+                    </div></td>
                     <td><div className="d-flex flex-wrap gap-2">
                         <Button size="sm" variant="outline-success" disabled={ocupado} onClick={() => abrir("detalle", item.id)}>Ver detalle</Button>
                         <Button size="sm" variant="success" disabled={ocupado} onClick={() => abrir("editar", item.id)}>Editar</Button>
@@ -110,10 +120,11 @@ export default function Catalogo({ usuarioActual, onCerrarSesion }) {
                     {["crear", "editar"].includes(modal.tipo) ? <FormularioCatalogo recurso={recurso} item={modal.item} onGuardar={guardar} onVolver={() => setModal(null)} />
                         : modal.tipo === "detalle" ? <>
                             {Object.entries(etiquetas).filter(([campo]) => modal.item[campo] != null).map(([campo, etiqueta]) => <p className="text-break" key={campo}><strong>{etiqueta}:</strong> {modal.item[campo]}</p>)}
+                            {modal.item.categoria && <p><strong>Categoría:</strong> {modal.item.categoria.nombre}</p>}
                             <p><strong>Estado:</strong> {modal.item.activo === "S" ? "Activo" : "Inactivo"}</p>
                             <Button variant="outline-secondary" onClick={() => setModal(null)}>Volver</Button>
                         </> : <>
-                            <p>¿Deseas desactivar {modal.item.nombre}? Se conservarán las citas existentes.</p>
+                            <p>¿Deseas desactivar {modal.item.nombre}?</p>
                             <div className="d-flex gap-2">
                                 <Button variant="outline-secondary" disabled={ocupado} onClick={() => setModal(null)}>Volver</Button>
                                 <Button variant="danger" disabled={ocupado} onClick={desactivar}>Desactivar</Button>

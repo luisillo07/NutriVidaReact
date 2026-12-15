@@ -20,6 +20,7 @@ import Catalogo from "./pages/catalogo.jsx";
 import Perfil from "./pages/perfil.jsx";
 import PanelNutricionista from "./pages/panel_nutricionista.jsx";
 import { ROLES_CITAS } from "./utils/roles.js";
+import DetalleServicio from "./pages/detalle_servicio.jsx";
 import ComprobanteCita from "./pages/comprobante_cita.jsx";
 
 function App() {
@@ -37,6 +38,7 @@ function App() {
                 <Route path="/" element={<Inicio usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
                 <Route path="/nosotros" element={<Nosotros usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
                 <Route path="/servicios" element={<Servicios usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
+                <Route path="/servicios/:id" element={<DetalleServicio usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
                 <Route path="/contacto" element={<Contacto usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
                 <Route path="/nutricionistas" element={<Nutricionistas usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
                 <Route path="/login" element={ <Login usuarioActual={usuarioActual} onIngresar={ingresar}/>}/>
