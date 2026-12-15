@@ -22,7 +22,7 @@ React 19, Vite 8, JavaScript, React Router, Bootstrap 5 y React-Bootstrap. Los c
 | Acceso | Funcionalidades y rutas |
 | --- | --- |
 | Público | Inicio, Nosotros, profesionales, catálogo con categorías, búsqueda, filtros, ofertas y disponibilidad, detalle de servicio, blog y contacto con folio y mapa de Temuco. Incluye registro e inicio de sesión. |
-| Paciente · `USUARIO` | `/agendar`, `/mis-citas`, `/seguimiento` y `/citas/:id/pago`. Reserva, reprograma y cancela citas propias según su estado, consulta su seguimiento y accede al pago opcional y su comprobante. |
+| Paciente · `USUARIO` | `/agendar`, `/mis-citas`, `/seguimiento` y `/citas/:id/pago`. Reserva, reprograma y cancela citas propias según su estado, recibe recordatorios, consulta su seguimiento y accede al pago opcional y su comprobante. |
 | Nutricionista · `NUTRICIONISTA` | `/panel-nutricionista`. Consulta su agenda, confirma y registra resultados de sus citas. Gestiona las fichas, mediciones y planes de sus pacientes asignados. |
 | Administrador · `ADMIN` | `/usuarios`, `/catalogo`, `/gestion-citas`, `/asignaciones` y `/mensajes-contacto`. Gestiona usuarios, roles, profesionales, servicios, categorías y asignaciones. Puede cancelar o archivar citas según su estado. También puede reservar para su cuenta desde `/agendar`. |
 | Roles autenticados | `/perfil` permite editar el nombre y apellido propios. `/citas/:id/comprobante` está sujeto a la autorización de la API. |
