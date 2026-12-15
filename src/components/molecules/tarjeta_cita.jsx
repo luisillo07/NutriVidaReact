@@ -1,4 +1,5 @@
 import { Badge, Card } from "react-bootstrap";
+import { Link } from "react-router-dom";
 import Boton from "../atoms/boton.jsx";
 import { formatearFechaCita, validarAccionCita } from "../../utils/citas.js";
 
@@ -40,6 +41,8 @@ function TarjetaCita({ cita, profesional, usuarioActual, onAccion }) {
                 <div className="d-flex flex-column flex-sm-row flex-wrap gap-2 mt-3">
                     <Boton texto="Ver detalle" variant="outline-success" className="flex-fill"
                         onClick={() => onAccion("detalle", cita)} />
+                    {usuarioActual.rolBackend === "USUARIO" && cita.idPaciente === usuarioActual.id &&
+                        <Link className="btn btn-outline-success flex-fill" to={`/citas/${cita.id}/pago`}>Pago Webpay</Link>}
                     {puedeConfirmar && (
                         <Boton texto="Confirmar" className="flex-fill" onClick={() => onAccion("confirmar", cita)} />
                     )}

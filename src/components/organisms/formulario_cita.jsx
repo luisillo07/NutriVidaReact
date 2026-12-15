@@ -117,6 +117,7 @@ function FormularioCita({ usuarioActual, contacto, onAgendar, servicioInicial = 
                     {resultado.mensaje}
                     {resultado.cita && <div className="mt-2 d-flex gap-3 flex-wrap">
                         <Link to={`/citas/${resultado.cita.id}/comprobante`}>Ver comprobante de reserva</Link>
+                        {usuarioActual?.rolBackend === "USUARIO" && <Link to={`/citas/${resultado.cita.id}/pago`}>Pagar reserva</Link>}
                     </div>}
                 </Alert>
             )}

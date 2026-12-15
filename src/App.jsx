@@ -26,6 +26,7 @@ import DetalleServicio from "./pages/detalle_servicio.jsx";
 import ComprobanteCita from "./pages/comprobante_cita.jsx";
 import Blog from "./pages/blog.jsx";
 import MensajesContacto from "./pages/mensajes_contacto.jsx";
+import PagoReserva from "./pages/pago_reserva.jsx";
 
 function App() {
     const sesion = useSesion();
@@ -68,6 +69,8 @@ function App() {
                     } />
                 </Route>
                 <Route element={<RutaProtegida sesion={sesion} roles={["USUARIO"]} />}>
+                    <Route path="/citas/:id/pago" element={<PagoReserva usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
+                    <Route path="/pago/retorno" element={<PagoReserva usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
                     <Route path="/seguimiento" element={<Seguimiento usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
                     <Route path="/mis-citas" element={
                         <MisCitas usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion}
