@@ -20,6 +20,8 @@ import Catalogo from "./pages/catalogo.jsx";
 import Perfil from "./pages/perfil.jsx";
 import PanelNutricionista from "./pages/panel_nutricionista.jsx";
 import { ROLES_CITAS } from "./utils/roles.js";
+import Asignaciones from "./pages/asignaciones.jsx";
+import Seguimiento from "./pages/seguimiento.jsx";
 import DetalleServicio from "./pages/detalle_servicio.jsx";
 import ComprobanteCita from "./pages/comprobante_cita.jsx";
 
@@ -62,6 +64,7 @@ function App() {
                     } />
                 </Route>
                 <Route element={<RutaProtegida sesion={sesion} roles={["USUARIO"]} />}>
+                    <Route path="/seguimiento" element={<Seguimiento usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
                     <Route path="/mis-citas" element={
                         <MisCitas usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion}
                             estadoCitas={agenda} citas={citasPaciente} onReprogramar={reprogramarCita} onCancelar={cancelarCita} />
@@ -74,6 +77,7 @@ function App() {
                     } />
                     <Route path="/catalogo" element={<Catalogo usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
                     <Route path="/usuarios" element={<Usuarios usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
+                    <Route path="/asignaciones" element={<Asignaciones usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
                 </Route>
                 <Route path="*" element={<NoEncontrada usuarioActual={usuarioActual} onCerrarSesion={cerrarSesion} />} />
             </Routes>

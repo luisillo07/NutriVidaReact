@@ -61,6 +61,9 @@ function NavbarNutriVida({ onNavegar, usuarioActual, onCerrarSesion, puedeAgenda
                                     <NavDropdown.Item href="/mis-citas" onClick={(evento) => ir(evento, "/mis-citas")}>
                                         Mis citas
                                     </NavDropdown.Item>
+                                    <NavDropdown.Item href="/seguimiento" onClick={(evento) => ir(evento, "/seguimiento")}>
+                                        Mi seguimiento nutricional
+                                    </NavDropdown.Item>
                                 </>}
                                 {rol === "NUTRICIONISTA" && (
                                     <NavDropdown.Item href="/panel-nutricionista" onClick={(evento) => ir(evento, "/panel-nutricionista")}>
@@ -76,6 +79,9 @@ function NavbarNutriVida({ onNavegar, usuarioActual, onCerrarSesion, puedeAgenda
                                     </NavDropdown.Item>
                                     <NavDropdown.Item href="/usuarios" onClick={(evento) => ir(evento, "/usuarios")}>
                                         Gestión de usuarios
+                                    </NavDropdown.Item>
+                                    <NavDropdown.Item href="/asignaciones" onClick={(evento) => ir(evento, "/asignaciones")}>
+                                        Asignaciones clínicas
                                     </NavDropdown.Item>
                                 </>}
                                 <NavDropdown.Divider />
