@@ -3,11 +3,13 @@ import Boton from "../atoms/boton.jsx";
 import { formatearFechaCita, validarAccionCita } from "../../utils/citas.js";
 
 function TarjetaCita({ cita, profesional, usuarioActual, onAccion }) {
-    const colores = { Pendiente: "warning", Confirmada: "success", Cancelada: "secondary" };
+    const colores = { Pendiente: "warning", Confirmada: "success", Cancelada: "secondary",
+        Atendida: "primary", Inasistencia: "danger" };
     const puedeConfirmar = validarAccionCita(cita, usuarioActual, "confirmar") === "";
     const puedeReprogramar = validarAccionCita(cita, usuarioActual, "reprogramar") === "";
     const puedeCancelar = validarAccionCita(cita, usuarioActual, "cancelar") === "";
     const puedeEliminar = validarAccionCita(cita, usuarioActual, "eliminar") === "";
+    const puedeRegistrar = validarAccionCita(cita, usuarioActual, "atender") === "";
 
     return (
         <Card as="article" className="h-100 border-0 shadow-sm">
@@ -33,9 +35,9 @@ function TarjetaCita({ cita, profesional, usuarioActual, onAccion }) {
                         <p><strong>Teléfono:</strong> {cita.telefono}</p>
                     </>
                 )}
-                <p className="text-break"><strong>Motivo:</strong> {cita.motivo}</p>
+                {cita.motivo && <p className="text-break"><strong>Motivo:</strong> {cita.motivo}</p>}
 
-                <div className="d-flex flex-column flex-sm-row gap-2 mt-3">
+                <div className="d-flex flex-column flex-sm-row flex-wrap gap-2 mt-3">
                     <Boton texto="Ver detalle" variant="outline-success" className="flex-fill"
                         onClick={() => onAccion("detalle", cita)} />
                     {puedeConfirmar && (
@@ -50,9 +52,14 @@ function TarjetaCita({ cita, profesional, usuarioActual, onAccion }) {
                             onClick={() => onAccion("cancelar", cita)} />
                     )}
                     {puedeEliminar && (
-                        <Boton texto="Eliminar" variant="danger" className="flex-fill"
+                        <Boton texto="Archivar" variant="outline-danger" className="flex-fill"
                             onClick={() => onAccion("eliminar", cita)} />
                     )}
+                    {puedeRegistrar && <>
+                        <Boton texto="Registrar atención" className="flex-fill" onClick={() => onAccion("atender", cita)} />
+                        <Boton texto="Registrar inasistencia" variant="outline-danger" className="flex-fill"
+                            onClick={() => onAccion("inasistencia", cita)} />
+                    </>}
                 </div>
             </Card.Body>
         </Card>

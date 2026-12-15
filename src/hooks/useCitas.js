@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, mensajeApi } from "../api/nutrivida.js";
+import { ROLES } from "../utils/roles.js";
 
 const ruta = "/api/v1/citas";
 
 export default function useCitas(usuario) {
-    const propietario = usuario ? `${usuario.id}:${usuario.rolBackend}` : "";
-    const listado = usuario?.rolBackend === "ADMIN" ? ruta + "/administracion" : ruta;
+    const propietario = Object.hasOwn(ROLES, usuario?.rolBackend) ? `${usuario.id}:${usuario.rolBackend}` : "";
+    const sufijos = { ADMIN: "/administracion", NUTRICIONISTA: "/agenda", USUARIO: "" };
+    const listado = ruta + (sufijos[usuario?.rolBackend] ?? "");
     const [lista, setLista] = useState({ propietario: "", datos: [], cargando: false, error: "" });
     const revision = useRef(0);
     const propietarioActual = useRef(propietario);
@@ -47,11 +49,11 @@ export default function useCitas(usuario) {
                     : [...datosActuales.filter(c => c.id !== data.id), data] };
             });
             void cargar();
-            return { correcto: true, mensaje };
+            return { correcto: true, mensaje, cita: data };
         } catch (fallo) {
             return { correcto: false, mensaje: mensajeApi(fallo,
                 fallo.response?.status === 404 ? "La cita ya no existe." : "No se pudo completar la operación. Reintenta la conexión con el backend."),
-                errores: fallo.response?.data?.errores || {} };
+                errores: fallo.response?.data?.errores || {}, estadoHttp: fallo.response?.status };
         }
     }
 
@@ -66,7 +68,8 @@ export default function useCitas(usuario) {
         agendar: datos => modificar("post", ruta, datos, "Solicitud registrada. Tu cita está pendiente de confirmación."),
         reprogramar: (id, datos) => modificar("put", `${ruta}/${id}/reprogramacion`, datos, "Cita reprogramada. Queda pendiente de una nueva confirmación."),
         confirmar: id => modificar("patch", `${ruta}/${id}/estado`, { estado: "Confirmada" }, "Cita confirmada."),
+        registrarResultado: (id, estado) => modificar("patch", `${ruta}/${id}/estado`, { estado }, "Resultado registrado."),
         cancelar: id => modificar("patch", `${ruta}/${id}/estado`, { estado: "Cancelada" }, "Cita cancelada. El horario vuelve a estar disponible."),
-        eliminar: id => modificar("delete", `${ruta}/${id}`, undefined, "Cita cancelada eliminada del listado.", id)
+        eliminar: id => modificar("delete", `${ruta}/${id}`, undefined, "Cita archivada.", id)
     };
 }

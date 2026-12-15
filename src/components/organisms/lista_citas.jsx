@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { Alert, Button, Col, Form, Modal, Row } from "react-bootstrap";
+import { Link } from "react-router-dom";
 import Boton from "../atoms/boton.jsx";
 import FormularioCampo from "../molecules/formulario_campo.jsx";
+import CampoSeleccion from "../molecules/campo_seleccion.jsx";
 import TarjetaCita from "../molecules/tarjeta_cita.jsx";
 import { api, mensajeApi } from "../../api/nutrivida.js";
 import EstadoDatos from "./estado_datos.jsx";
+import useConsultaApi from "../../hooks/useConsultaApi.js";
 import { DURACION_CITA, formatearFechaCita, obtenerFechaActual } from "../../utils/citas.js";
 
-function ListaCitas({ estadoCitas, citas, usuarioActual, onConfirmar, onReprogramar, onCancelar, onEliminar }) {
+function ListaCitas({ estadoCitas, citas, usuarioActual, onConfirmar, onReprogramar, onCancelar, onEliminar, onResultado }) {
     const [ocupado, setOcupado] = useState(false);
     const [accion, setAccion] = useState(null);
     const [fecha, setFecha] = useState("");
@@ -16,10 +19,17 @@ function ListaCitas({ estadoCitas, citas, usuarioActual, onConfirmar, onReprogra
     const [resultado, setResultado] = useState(null);
     const titulos = {
         detalle: "Detalle de cita", confirmar: "Confirmar cita", reprogramar: "Reprogramar cita",
-        cancelar: "Cancelar cita", eliminar: "Eliminar cita cancelada"
+        cancelar: "Cancelar cita", eliminar: "Archivar cita cancelada",
+        atender: "Registrar atención", inasistencia: "Registrar inasistencia"
     };
     const ordenadas = [...citas].sort((a, b) => `${a.fecha} ${a.hora}`.localeCompare(`${b.fecha} ${b.hora}`));
     const profesional = accion?.cita.nutricionista;
+    const rutaCita = accion ? `/api/v1/citas/${accion.cita.id}` : "";
+    const historial = useConsultaApi(accion?.tipo === "detalle" ? `${rutaCita}/historial` : "");
+    const disponibilidad = useConsultaApi(accion?.tipo === "reprogramar" && fecha
+        ? `${rutaCita}/disponibilidad?fecha=${encodeURIComponent(fecha)}` : "");
+    const horas = disponibilidad.datos?.horasDisponibles ?? [];
+    const puedeReprogramar = horas.includes(hora) && !disponibilidad.cargando && !disponibilidad.error;
 
     async function abrirAccion(tipo, cita) {
         if (ocupado) return;
@@ -27,6 +37,8 @@ function ListaCitas({ estadoCitas, citas, usuarioActual, onConfirmar, onReprogra
         setResultado(null);
         try {
             const { data } = await api.get(`/api/v1/citas/${cita.id}`);
+            if (tipo === "detalle") historial.recargar();
+            if (tipo === "reprogramar") disponibilidad.recargar();
             setAccion({ tipo, cita: data });
             setFecha(data.fecha);
             setHora(data.hora);
@@ -41,7 +53,7 @@ function ListaCitas({ estadoCitas, citas, usuarioActual, onConfirmar, onReprogra
 
     async function procesarAccion(evento) {
         evento.preventDefault();
-        if (ocupado || accion.tipo === "detalle") return;
+        if (ocupado || accion.tipo === "detalle" || (accion.tipo === "reprogramar" && !puedeReprogramar)) return;
         setOcupado(true);
         let respuesta;
         try {
@@ -51,6 +63,8 @@ function ListaCitas({ estadoCitas, citas, usuarioActual, onConfirmar, onReprogra
                 respuesta = await onConfirmar(accion.cita.id);
             } else if (accion.tipo === "cancelar") {
                 respuesta = await onCancelar(accion.cita.id);
+            } else if (accion.tipo === "atender" || accion.tipo === "inasistencia") {
+                respuesta = await onResultado(accion.cita.id, accion.tipo === "atender" ? "Atendida" : "Inasistencia");
             } else {
                 respuesta = await onEliminar(accion.cita.id);
             }
@@ -63,6 +77,10 @@ function ListaCitas({ estadoCitas, citas, usuarioActual, onConfirmar, onReprogra
         setResultado(respuesta);
         setErrores(respuesta.errores || {});
         if (respuesta.correcto) setAccion(null);
+        else if (accion.tipo === "reprogramar" && respuesta.estadoHttp === 409) {
+            setHora("");
+            disponibilidad.recargar();
+        }
     }
 
     return (
@@ -119,7 +137,19 @@ function ListaCitas({ estadoCitas, citas, usuarioActual, onConfirmar, onReprogra
                                     <p><strong>RUT:</strong> {accion.cita.rut.slice(0, -1)}-{accion.cita.rut.slice(-1)}</p>
                                     <p className="text-break"><strong>Correo:</strong> {accion.cita.correo}</p>
                                     <p><strong>Teléfono:</strong> {accion.cita.telefono}</p>
-                                    <p className="text-break"><strong>Motivo:</strong> {accion.cita.motivo}</p>
+                                    {accion.cita.motivo && <p className="text-break"><strong>Motivo:</strong> {accion.cita.motivo}</p>}
+                                    <Link to={`/citas/${accion.cita.id}/comprobante`} className="btn btn-outline-success mb-3">
+                                        Ver comprobante
+                                    </Link>
+                                    <h3 className="h6">Historial</h3>
+                                    <EstadoDatos {...historial} />
+                                    {!historial.cargando && historial.datos?.length === 0 && <p>No hay cambios registrados.</p>}
+                                    {!historial.cargando && historial.datos?.length > 0 && <ul className="small mb-0">
+                                        {historial.datos.map(e => <li key={e.id}>
+                                            {e.registradoEn.slice(0, 16).replace("T", " ")} · {acciones[e.accion] ?? e.accion}
+                                            {" · "}{e.estado} · {e.fecha} {e.hora}
+                                        </li>)}
+                                    </ul>}
                                 </>
                             ) : accion.tipo === "reprogramar" ? (
                                 <>
@@ -128,16 +158,21 @@ function ListaCitas({ estadoCitas, citas, usuarioActual, onConfirmar, onReprogra
                                         Cada cita dura {DURACION_CITA} minutos y volverá a quedar Pendiente.
                                     </p>
                                     <FormularioCampo id="reprogramar-fecha" label="Nueva fecha" type="date"
-                                        valor={fecha} onChange={setFecha} error={errores.fecha} min={obtenerFechaActual()} />
-                                    <FormularioCampo id="reprogramar-hora" label="Nueva hora" type="time"
-                                        valor={hora} onChange={setHora} error={errores.hora}
-                                        min={profesional?.horaInicio} max={profesional?.horaFin} step={DURACION_CITA * 60} />
+                                        valor={fecha} onChange={valor => { setFecha(valor); setHora(""); }}
+                                        error={errores.fecha} min={obtenerFechaActual()} />
+                                    <EstadoDatos {...disponibilidad} />
+                                    {horas.length > 0 && !disponibilidad.cargando && <CampoSeleccion id="reprogramar-hora"
+                                        label="Horarios disponibles" valor={hora} onChange={setHora} error={errores.hora}
+                                        opciones={horas.map(h => ({ valor: h, texto: h }))} />}
+                                    {disponibilidad.datos && !disponibilidad.cargando && !horas.length && <p>No hay bloques libres.</p>}
                                 </>
                             ) : (
                                 <p className="mb-0">
                                     {accion.tipo === "confirmar" && "¿Deseas confirmar esta solicitud?"}
                                     {accion.tipo === "cancelar" && "¿Deseas cancelar esta cita? El horario quedará disponible."}
-                                    {accion.tipo === "eliminar" && "¿Deseas eliminar esta cita cancelada? Esta acción no se puede deshacer."}
+                                    {accion.tipo === "eliminar" && "¿Deseas archivar esta cita cancelada? El comprobante y el historial se conservarán."}
+                                    {accion.tipo === "atender" && "¿Confirmas que el paciente asistió a la cita?"}
+                                    {accion.tipo === "inasistencia" && "¿Confirmas que el paciente no asistió a la cita?"}
                                 </p>
                             )}
                         </Modal.Body>
@@ -146,7 +181,7 @@ function ListaCitas({ estadoCitas, citas, usuarioActual, onConfirmar, onReprogra
                                 disabled={ocupado}
                                 onClick={() => setAccion(null)} />
                             {accion.tipo !== "detalle" && <Boton type="submit" texto={titulos[accion.tipo]} className="flex-fill"
-                                disabled={ocupado}
+                                disabled={ocupado || (accion.tipo === "reprogramar" && !puedeReprogramar)}
                                 variant={["cancelar", "eliminar"].includes(accion.tipo) ? "danger" : "success"} />}
                         </Modal.Footer>
                     </Form>
@@ -155,5 +190,8 @@ function ListaCitas({ estadoCitas, citas, usuarioActual, onConfirmar, onReprogra
         </>
     );
 }
+
+const acciones = { MIGRADA: "Estado al migrar", RESERVADA: "Reserva", REPROGRAMADA: "Reprogramación",
+    ESTADO: "Cambio de estado", ARCHIVADA: "Archivo" };
 
 export default ListaCitas;

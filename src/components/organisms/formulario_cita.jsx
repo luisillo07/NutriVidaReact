@@ -1,30 +1,29 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert, Form, Row, Col } from "react-bootstrap";
+import { Link } from "react-router-dom";
 import FormularioCampo from "../molecules/formulario_campo";
 import Boton from "../atoms/boton";
 import CampoSeleccion from "../molecules/campo_seleccion.jsx";
 import useCatalogo from "../../hooks/useCatalogo.js";
+import useConsultaApi from "../../hooks/useConsultaApi.js";
 import EstadoDatos from "./estado_datos.jsx";
-import { cliente, mensajeApi } from "../../api/nutrivida.js";
-import { normalizarRut } from "../../utils/validaciones.js";
-import { DURACION_CITA, obtenerFechaActual, validarSolicitudCita } from "../../utils/citas.js";
+import { mensajeApi } from "../../api/nutrivida.js";
+import { normalizarRut, validarObligatorio, validarRut, validarTelefono } from "../../utils/validaciones.js";
+import { DURACION_CITA, obtenerFechaActual } from "../../utils/citas.js";
 
 
-function FormularioCita({ citas, onAgendar }) {
+function FormularioCita({ usuarioActual, contacto, onAgendar, servicioInicial = "" }) {
     const catalogo = useCatalogo("nutricionistas");
     const catalogoServicios = useCatalogo("servicios");
     const nutricionistas = catalogo.datos;
-    const [idServicio, setIdServicio] = useState("");
+    const [idServicio, setIdServicio] = useState(servicioInicial);
     const opcionesServicios = catalogoServicios.datos.map(servicio => ({
         valor: String(servicio.id),
         texto: servicio.nombre
     }));
     const [enviando, setEnviando] = useState(false);
-    const [respuestaDisponibilidad, setDisponibilidad] = useState({ clave: "", horas: [], cargando: false, error: "" });
-    const [nombre, setNombre] = useState("");
-    const [rut, setRut] = useState("");
-    const [correo, setCorreo] = useState("");
-    const [telefono, setTelefono] = useState("");
+    const [rutIngresado, setRut] = useState(null);
+    const [telefonoIngresado, setTelefono] = useState(null);
     const [nutricionistaCodigo, setNutricionistaCodigo] = useState("");
     const opcionesNutricionistas = nutricionistas.map((nutricionista) => ({
         valor: nutricionista.codigo,
@@ -36,33 +35,22 @@ function FormularioCita({ citas, onAgendar }) {
     const [errores, setErrores] = useState({});
     const [resultado, setResultado] = useState(null);
     const profesional = nutricionistas.find((item) => item.codigo === nutricionistaCodigo);
-    const claveDisponibilidad = profesional && fecha ? `${profesional.id}:${fecha}` : "";
-    const disponibilidad = respuestaDisponibilidad.clave === claveDisponibilidad ? respuestaDisponibilidad
-        : { horas: [], cargando: Boolean(claveDisponibilidad), error: "" };
-
-    useEffect(() => {
-        if (!profesional || !fecha) return;
-        const control = new AbortController();
-        cliente.get(`/api/v1/nutricionistas/${profesional.id}/disponibilidad`, { params: { fecha }, signal: control.signal })
-            .then(({ data }) => {
-                if (!control.signal.aborted) setDisponibilidad({ clave: claveDisponibilidad, horas: data.horasOcupadas, cargando: false, error: "" });
-            })
-            .catch((fallo) => {
-                if (!control.signal.aborted) setDisponibilidad({ clave: claveDisponibilidad, horas: [], cargando: false,
-                    error: mensajeApi(fallo, "No se pudo consultar la disponibilidad. El horario se verificará al solicitar la cita.") });
-            });
-        return () => control.abort();
-    }, [profesional, fecha, claveDisponibilidad]);
+    const disponibilidad = useConsultaApi(profesional && fecha
+        ? `/api/v1/nutricionistas/${profesional.id}/disponibilidad?fecha=${encodeURIComponent(fecha)}` : "");
+    const horas = disponibilidad.datos?.horasDisponibles ?? [];
+    const nombre = usuarioActual ? `${usuarioActual.nombre} ${usuarioActual.apellido}` : "";
+    const correo = usuarioActual?.correo ?? "";
+    const rut = rutIngresado ?? contacto?.rut ?? "";
+    const telefono = telefonoIngresado ?? contacto?.telefono ?? "";
 
     async function envio(evento) {
         evento.preventDefault();
-        if (enviando || catalogo.cargando || catalogo.error || catalogoServicios.cargando || catalogoServicios.error) return;
+        if (enviando || catalogo.cargando || catalogo.error || catalogoServicios.cargando
+                || catalogoServicios.error || disponibilidad.cargando || disponibilidad.error) return;
         setResultado(null);
 
         const datos = {
-            nombre,
             rut: normalizarRut(rut),
-            correo,
             telefono,
             nutricionistaCodigo,
             idServicio: idServicio === "" ? null : Number(idServicio),
@@ -71,7 +59,12 @@ function FormularioCita({ citas, onAgendar }) {
             motivo
         };
         const nuevosErrores = {
-            ...validarSolicitudCita(datos, nutricionistas, citas),
+            rut: validarRut(datos.rut),
+            telefono: validarTelefono(datos.telefono),
+            motivo: validarObligatorio(datos.motivo),
+            nutricionistaCodigo: profesional ? "" : "Selecciona un nutricionista.",
+            fecha: validarObligatorio(fecha),
+            hora: horas.includes(hora) ? "" : "Selecciona un horario disponible.",
             idServicio: catalogoServicios.datos.some(servicio => servicio.id === datos.idServicio)
                 ? "" : "Selecciona un servicio disponible."
         };
@@ -97,13 +90,15 @@ function FormularioCita({ citas, onAgendar }) {
         setResultado(respuesta);
         if (!respuesta.correcto) {
             setErrores(respuesta.errores || {});
+            if (respuesta.estadoHttp === 409) {
+                setHora("");
+                disponibilidad.recargar();
+            }
             return;
         }
 
-        setNombre("");
-        setRut("");
-        setCorreo("");
-        setTelefono("");
+        setRut(null);
+        setTelefono(null);
         setNutricionistaCodigo("");
         setIdServicio("");
         setFecha("");
@@ -120,6 +115,9 @@ function FormularioCita({ citas, onAgendar }) {
                 <Alert variant={resultado.correcto ? "success" : "danger"} role="status"
                     dismissible onClose={() => setResultado(null)}>
                     {resultado.mensaje}
+                    {resultado.cita && <div className="mt-2 d-flex gap-3 flex-wrap">
+                        <Link to={`/citas/${resultado.cita.id}/comprobante`}>Ver comprobante de reserva</Link>
+                    </div>}
                 </Alert>
             )}
 
@@ -130,14 +128,10 @@ function FormularioCita({ citas, onAgendar }) {
 
                 <Row>
                     <Col xs={12} md={6}>
-                        <FormularioCampo
-                            id="cita-nombre"
-                            label="Nombre completo"
-                            type="text"
-                            valor={nombre}
-                            onChange={setNombre}
-                            error={errores.nombre}
-                        />
+                        <Form.Group controlId="cita-nombre" className="mb-3">
+                            <Form.Label>Nombre completo</Form.Label>
+                            <Form.Control value={nombre} readOnly />
+                        </Form.Group>
                     </Col>
 
                     <Col xs={12} md={6}>
@@ -148,18 +142,15 @@ function FormularioCita({ citas, onAgendar }) {
                             valor={rut}
                             onChange={setRut}
                             error={errores.rut}
+                            maxLength={20}
                         />
                     </Col>
 
                     <Col xs={12} md={6}>
-                        <FormularioCampo
-                            id="cita-correo"
-                            label="Correo electrónico"
-                            type="email"
-                            valor={correo}
-                            onChange={setCorreo}
-                            error={errores.correo}
-                        />
+                        <Form.Group controlId="cita-correo" className="mb-3">
+                            <Form.Label>Correo electrónico</Form.Label>
+                            <Form.Control value={correo} readOnly />
+                        </Form.Group>
                     </Col>
 
                     <Col xs={12} md={6}>
@@ -170,6 +161,7 @@ function FormularioCita({ citas, onAgendar }) {
                             valor={telefono}
                             onChange={setTelefono}
                             error={errores.telefono}
+                            maxLength={20}
                         />
                     </Col>
                 </Row>
@@ -189,7 +181,7 @@ function FormularioCita({ citas, onAgendar }) {
                     id="cita-nutricionista"
                     label="Nutricionista"
                     valor={nutricionistaCodigo}
-                    onChange={setNutricionistaCodigo}
+                    onChange={valor => { setNutricionistaCodigo(valor); setHora(""); }}
                     opciones={opcionesNutricionistas}
                     error={errores.nutricionistaCodigo}
                 />
@@ -201,27 +193,22 @@ function FormularioCita({ citas, onAgendar }) {
                     <Col xs={12} md={6}>
                         <FormularioCampo
                             id="cita-fecha" label="Fecha" type="date"
-                            valor={fecha} onChange={setFecha} error={errores.fecha}
+                            valor={fecha} onChange={valor => { setFecha(valor); setHora(""); }} error={errores.fecha}
                             min={obtenerFechaActual()}
                         />
                     </Col>
                     <Col xs={12} md={6}>
-                        <FormularioCampo
-                            id="cita-hora" label="Hora" type="time"
-                            valor={hora} onChange={setHora} error={errores.hora}
-                            min={profesional?.horaInicio} max={profesional?.horaFin}
-                            step={DURACION_CITA * 60}
-                        />
+                        {horas.length > 0 && !disponibilidad.cargando && <CampoSeleccion
+                            id="cita-hora" label="Horarios disponibles" valor={hora} onChange={setHora}
+                            opciones={horas.map(h => ({ valor: h, texto: h }))} error={errores.hora} />}
                     </Col>
                 </Row>
-                {disponibilidad.cargando && <p role="status">Consultando disponibilidad…</p>}
-                {disponibilidad.error && <Alert variant="warning">{disponibilidad.error}</Alert>}
-                {!disponibilidad.cargando && disponibilidad.horas.length > 0 && (
-                    <p role="status" className="small text-secondary">Horarios ocupados: {disponibilidad.horas.join(", ")}.</p>
-                )}
+                <EstadoDatos {...disponibilidad} />
+                {disponibilidad.datos && !disponibilidad.cargando && !horas.length && <p role="status">No hay bloques libres en esa fecha.</p>}
+                {errores.hora && !horas.length && <p className="text-danger small">{errores.hora}</p>}
                 <FormularioCampo
                     id="cita-motivo" label="Motivo de consulta" as="textarea" rows={3}
-                    valor={motivo} onChange={setMotivo} error={errores.motivo}
+                    valor={motivo} onChange={setMotivo} error={errores.motivo} maxLength={2000}
                 />
             </fieldset>
 

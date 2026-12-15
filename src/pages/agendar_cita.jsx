@@ -1,8 +1,12 @@
 import { Container, Row, Col, Card } from "react-bootstrap";
+import { useSearchParams } from "react-router-dom";
 import PlantillaPrincipal from "../components/templates/plantilla_principal.jsx";
 import FormularioCita from "../components/organisms/formulario_cita.jsx";
 
 function AgendarCita({ usuarioActual, onCerrarSesion, citas, onAgendar }) {
+    const [parametros] = useSearchParams();
+    const contacto = citas.filter(c => c.idPaciente === usuarioActual.id)
+        .reduce((ultima, cita) => !ultima || cita.fechaSolicitud > ultima.fechaSolicitud ? cita : ultima, null);
     return (
         <PlantillaPrincipal usuarioActual={usuarioActual} onCerrarSesion={onCerrarSesion}>
             <Container className="py-5">
@@ -19,7 +23,8 @@ function AgendarCita({ usuarioActual, onCerrarSesion, citas, onAgendar }) {
                                     una atención nutricional.
                                 </p>
 
-                                <FormularioCita citas={citas} onAgendar={onAgendar} />
+                                <FormularioCita usuarioActual={usuarioActual} contacto={contacto} onAgendar={onAgendar}
+                                    servicioInicial={parametros.get("servicio") ?? ""} />
                             </Card.Body>
                         </Card>
                     </Col>

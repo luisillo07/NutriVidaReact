@@ -1,6 +1,10 @@
 import {normalizarRut, validarCorreo, validarObligatorio, validarRut, validarTelefono} from "./validaciones.js";
 
 export const DURACION_CITA = 30;
+const relojClinica = new Intl.DateTimeFormat("es-CL", {
+    timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+});
 
 export function horaAMinutos(hora) {
     const [horas, minutos] = hora.split(":").map(Number);
@@ -8,9 +12,13 @@ export function horaAMinutos(hora) {
 }
 
 export function obtenerFechaActual(ahora = new Date()) {
-    const mes = String(ahora.getMonth() + 1).padStart(2, "0");
-    const dia = String(ahora.getDate()).padStart(2, "0");
-    return `${ahora.getFullYear()}-${mes}-${dia}`;
+    return fechaHoraClinica(ahora).slice(0, 10);
+}
+
+function fechaHoraClinica(fecha) {
+    const { year, month, day, hour, minute } = Object.fromEntries(
+        relojClinica.formatToParts(fecha).map(({ type, value }) => [type, value]));
+    return `${year}-${month}-${day}T${hour}:${minute}`;
 }
 
 export function obtenerFechaHoraCita(fecha, hora) {
@@ -32,8 +40,7 @@ export function obtenerFechaHoraCita(fecha, hora) {
 }
 
 export function esCitaFutura(cita, ahora = new Date()) {
-    const instante = obtenerFechaHoraCita(cita.fecha, cita.hora);
-    return instante !== null && instante > ahora;
+    return `${cita.fecha}T${cita.hora}` > fechaHoraClinica(ahora);
 }
 
 export function formatearFechaCita(cita) {
@@ -108,24 +115,33 @@ export function validarSolicitudCita(datos, profesionales, citas = [], ahora = n
 }
 
 export function validarAccionCita(cita, usuario, accion, ahora = new Date()) {
-    if (!usuario || !["paciente", "secretaria"].includes(usuario.rol)) {
+    const rol = usuario?.rolBackend ?? ({ paciente: "USUARIO", secretaria: "ADMIN" })[usuario?.rol];
+    if (!rol) {
         return "Inicia sesión con una cuenta autorizada.";
     }
     if (!cita) return "La cita ya no existe.";
-    if (usuario.rol === "paciente" && (usuario.id == null || usuario.id !== cita.idPaciente)) {
+    if (rol === "USUARIO" && (usuario.id == null || usuario.id !== cita.idPaciente)) {
         return "Solo puedes gestionar tus propias citas.";
     }
 
     if (accion === "eliminar") {
-        if (usuario.rol !== "secretaria") return "Solo la secretaria puede eliminar citas.";
-        return cita.estado === "Cancelada" ? "" : "Solo se pueden eliminar citas canceladas.";
+        if (rol !== "ADMIN") return "Solo un administrador puede archivar citas.";
+        return cita.estado === "Cancelada" ? "" : "Solo se pueden archivar citas canceladas.";
     }
-    if (accion === "confirmar" && usuario.rol !== "secretaria") {
-        return "Solo la secretaria puede confirmar citas.";
+    if (rol === "NUTRICIONISTA" && usuario.nutricionista?.id !== cita.nutricionista?.id) {
+        return "Esta cita pertenece a otro profesional.";
     }
-    if (accion === "reprogramar" && usuario.rol !== "paciente") {
+    if (accion === "atender" || accion === "inasistencia") {
+        return rol === "NUTRICIONISTA" && cita.estado === "Confirmada" && !esCitaFutura(cita, ahora)
+            ? "" : "La cita aún no admite registrar el resultado.";
+    }
+    if (accion === "confirmar" && rol !== "NUTRICIONISTA") {
+        return "Solo el nutricionista asignado puede confirmar citas.";
+    }
+    if (accion === "reprogramar" && rol !== "USUARIO") {
         return "La reprogramación corresponde al paciente.";
     }
+    if (accion === "cancelar" && rol === "NUTRICIONISTA") return "El paciente o un administrador puede cancelar la cita.";
     if (!["confirmar", "cancelar", "reprogramar"].includes(accion)) return "Acción no permitida.";
     if (!["Pendiente", "Confirmada"].includes(cita.estado)) return "La cita ya está cancelada.";
     if (accion === "confirmar" && cita.estado !== "Pendiente") return "La cita ya está confirmada.";
